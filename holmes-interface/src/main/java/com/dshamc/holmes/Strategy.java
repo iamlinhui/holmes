@@ -45,12 +45,12 @@ public class Strategy {
     /**
      * 最小长度/最小值
      */
-    private Integer minLength;
+    private Long minLength;
 
     /**
      * 最大长度/最大值
      */
-    private Integer maxLength;
+    private Long maxLength;
 
     /**
      * 正则表达式

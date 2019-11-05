@@ -7,6 +7,9 @@ import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+import java.lang.reflect.AccessibleObject;
+import java.lang.reflect.AnnotatedElement;
+
 @Component
 public class StringValidExecutor extends AbstractValidExecutor {
 
@@ -22,26 +25,20 @@ public class StringValidExecutor extends AbstractValidExecutor {
     }
 
     @Override
-    public StrategyNode initStrategyNode(Class<?> type) throws Exception {
+    public StrategyNode initStrategyNode(String strategyKey ,Class<?> type, AccessibleObject accessibleObject) {
         Strategy strategy = new Strategy();
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setDefaultValue(Boolean.FALSE);
-        strategy.setEnumStrategyList(Lists.newArrayList());
-        strategy.setMinLength(0);
-        strategy.setMaxLength(0);
+        strategy.setDefaultValue(StringUtils.EMPTY);
+        strategy.setMinLength(0L);
+        strategy.setMaxLength(0L);
         strategy.setPattern(StringUtils.EMPTY);
         strategy.setAllowNull(Boolean.FALSE);
-        strategy.setSpElExpressionList(Lists.newArrayList());
-
-
 
         StrategyNode strategyNode = new StrategyNode();
-        strategyNode.setNodeKey(type.getName());
+        strategyNode.setNodeKey(strategyKey);
         strategyNode.setStrategy(strategy);
-        strategyNode.setStrategyNodeList(Lists.newArrayList());
-
 
         return strategyNode;
     }

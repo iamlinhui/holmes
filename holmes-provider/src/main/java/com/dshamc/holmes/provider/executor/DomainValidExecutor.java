@@ -7,6 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
 
 @Component
@@ -21,8 +22,6 @@ public class DomainValidExecutor extends AbstractValidExecutor {
     public Object validHandle(Object param, Strategy strategy) {
 
 
-
-
         return null;
     }
 
@@ -32,20 +31,19 @@ public class DomainValidExecutor extends AbstractValidExecutor {
     }
 
     @Override
-    public StrategyNode initStrategyNode(Class<?> type) throws Exception {
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {
 
         // 当前节点的校验规则
         Strategy strategy = new Strategy();
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setPattern(StringUtils.EMPTY);
         strategy.setAllowNull(Boolean.FALSE);
 
 
         // 当前节点
         StrategyNode strategyNode = new StrategyNode();
-        strategyNode.setNodeKey(type.getName());
+        strategyNode.setNodeKey(strategyKey);
         strategyNode.setStrategy(strategy);
 
 
@@ -55,7 +53,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
         Field[] declaredFields = clazz.getDeclaredFields();
 
         for (Field declaredField : declaredFields) {
-            StrategyNode fieldStrategyNode = validHandler.initStrategyNode(declaredField.getType());
+            StrategyNode fieldStrategyNode = validHandler.initStrategyNode(declaredField.getName(), declaredField.getType(), declaredField);
             strategyNode.getStrategyNodeList().add(fieldStrategyNode);
         }
 

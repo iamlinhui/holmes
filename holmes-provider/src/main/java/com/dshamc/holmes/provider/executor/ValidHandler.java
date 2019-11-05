@@ -3,11 +3,11 @@ package com.dshamc.holmes.provider.executor;
 import com.dshamc.holmes.Strategy;
 import com.dshamc.holmes.StrategyNode;
 import com.dshamc.holmes.ValueType;
-import com.dshamc.holmes.provider.executor.AbstractValidExecutor;
 import com.google.common.collect.Maps;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 
+import java.lang.reflect.AccessibleObject;
 import java.util.Map;
 
 @Component
@@ -27,12 +27,12 @@ public class ValidHandler {
         return abstractValidExecutor.validHandle(param, strategy);
     }
 
-    public StrategyNode initStrategyNode(Class<?> type) throws Exception {
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {
         ValueType valueType = ValueType.getInstance(type);
         if (valueType == null) {
             return null;
         }
         AbstractValidExecutor abstractValidExecutor = executors.get(valueType);
-        return abstractValidExecutor.initStrategyNode(type);
+        return abstractValidExecutor.initStrategyNode(strategyKey, type, accessibleObject);
     }
 }
