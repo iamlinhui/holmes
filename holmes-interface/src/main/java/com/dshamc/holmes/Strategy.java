@@ -1,0 +1,76 @@
+package com.dshamc.holmes;
+
+
+import com.google.common.collect.Lists;
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ *
+ * @author lynn
+ * @date 2019/11/5 14:57
+ * @since v1.0.0
+ */
+@Data
+public class Strategy {
+
+
+    /**
+     * 当前策略是否开启
+     */
+    private Boolean open;
+
+    /**
+     * 值类型
+     */
+    private ValueType valueType;
+
+    /**
+     * 描述
+     */
+    private String description;
+
+    /**
+     * 默认值
+     */
+    private Object defaultValue;
+
+
+    /**
+     * 枚举列表
+     */
+    private List<String> enumStrategyList = Lists.newArrayList();
+
+    /**
+     * 最小长度/最小值
+     */
+    private Integer minLength;
+
+    /**
+     * 最大长度/最大值
+     */
+    private Integer maxLength;
+
+    /**
+     * 正则表达式
+     */
+    private String pattern;
+
+
+    /**
+     * 是否允许为空
+     */
+    private Boolean allowNull;
+
+
+    /**
+     * SpEl表达式
+     */
+    private List<String> spElExpressionList = Lists.newArrayList();
+
+
+}
+
+
+

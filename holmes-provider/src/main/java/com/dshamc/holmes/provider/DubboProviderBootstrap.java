@@ -1,9 +1,11 @@
 package com.dshamc.holmes.provider;
 
+import com.dshamc.holmes.provider.executor.ValidHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 
 /**
@@ -11,7 +13,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
  * @date 2019/11/4 16:52
  * @since v1.0.0
  */
-@EnableAutoConfiguration
+@SpringBootApplication
 public class DubboProviderBootstrap {
 
 

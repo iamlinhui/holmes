@@ -1,4 +1,4 @@
-package com.dshamc.holmes.provider;
+package com.dshamc.holmes;
 
 import javax.validation.Constraint;
 import javax.validation.Payload;
@@ -29,7 +29,7 @@ public @interface Holmes {
      *
      * @return 规则
      */
-    String strategy();
+    String strategyKey();
 
     String describe() default "";
 
