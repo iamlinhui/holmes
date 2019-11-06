@@ -97,7 +97,7 @@ public class BaseTest {
         cusExpectRepay.setAssetId("");
         cusExpectRepay.setCusOrderId("");
         cusExpectRepay.setCapitalOrderId("");
-        cusExpectRepay.setLoanTerm(0);
+        cusExpectRepay.setLoanTerm(1);
         cusExpectRepay.setLoanAmount(0L);
         cusExpectRepay.setPaymentDate(new Date());
         cusExpectRepay.setRepayTerm(0);
@@ -106,7 +106,7 @@ public class BaseTest {
         cusExpectRepay.setRepayPrincipal(0L);
         cusExpectRepay.setRepayFee(0L);
         cusExpectRepay.setNotRepayPrincipal(0L);
-        cusExpectRepay.setLoanChannelId(10);
+        cusExpectRepay.setLoanChannelId(0);
         cusExpectRepay.setThirdChannelId("");
 
 

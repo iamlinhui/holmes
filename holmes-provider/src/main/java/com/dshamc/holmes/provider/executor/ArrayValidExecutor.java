@@ -43,7 +43,7 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
         Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
 
 
-        Boolean result = SpElUtil.parse("#cusExpectRepays?.size() eq #cusExpectRepays[0].loanTerm", ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);
+        Boolean result = SpElUtil.parse("#cusExpectRepays?.size() eq #cusExpectRepays.?[loanTerm eq #cusExpectRepays?.size()].size()", ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);
         Assert.isTrue(result, String.format("[%s]SpEl校验不通过!!!", strategyNode.getNodeKey()));
 
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
