@@ -4,19 +4,34 @@ import com.dshamc.holmes.Strategy;
 import com.dshamc.holmes.StrategyNode;
 import com.dshamc.holmes.ValueType;
 import com.google.common.collect.Lists;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
 
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.AnnotatedElement;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 @Component
 public class EnumValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public Object validHandle(Object o, Strategy strategy) {
-        return null;
+    public void validHandle(Object param, StrategyNode strategyNode) {
+
+        Strategy strategy = strategyNode.getStrategy();
+
+        List<String> enumStrategyList = strategy.getEnumStrategyList();
+
+        if (!CollectionUtils.isEmpty(enumStrategyList)) {
+            Assert.isTrue(enumStrategyList.contains(param.toString()),"枚举值不合法");
+        }
+
+
     }
 
     @Override

@@ -22,9 +22,9 @@ public class ValidHandler {
     }
 
 
-    public Object valid(ValueType valueType, Object param, Strategy strategy) {
+    public void valid(ValueType valueType, Object param, StrategyNode strategyNode) {
         AbstractValidExecutor abstractValidExecutor = executors.get(valueType);
-        return abstractValidExecutor.validHandle(param, strategy);
+        abstractValidExecutor.validHandle(param, strategyNode);
     }
 
     public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {

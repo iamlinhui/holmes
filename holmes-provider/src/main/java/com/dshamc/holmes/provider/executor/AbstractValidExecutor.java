@@ -20,7 +20,7 @@ public abstract class AbstractValidExecutor {
 
     abstract ValueType getValueType();
 
-    public abstract Object validHandle(Object o, Strategy strategy);
+    public abstract void validHandle(Object param, StrategyNode strategyNode) throws IllegalAccessException;
 
     public abstract StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception;
 }

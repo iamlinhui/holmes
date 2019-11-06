@@ -19,8 +19,11 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
     private ValidHandler validHandler;
 
     @Override
-    public Object validHandle(Object o, Strategy strategy) {
-        return null;
+    public void validHandle(Object param, StrategyNode strategyNode) {
+
+
+
+
     }
 
     @Override

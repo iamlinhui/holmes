@@ -15,8 +15,8 @@ public class LongValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public Object validHandle(Object o, Strategy strategy) {
-        return null;
+    public void validHandle(Object param, StrategyNode strategyNode) {
+
     }
 
     @Override
