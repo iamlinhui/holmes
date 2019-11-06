@@ -31,6 +31,8 @@ public @interface Holmes {
      */
     String strategyKey();
 
+    String channelExpression();
+
     String describe() default "";
 
     String[] fields() default {};

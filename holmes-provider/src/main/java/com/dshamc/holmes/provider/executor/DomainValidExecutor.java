@@ -25,7 +25,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) throws IllegalAccessException {
+    public void validHandle(Object param, StrategyNode strategyNode) throws Exception {
 
 
         // 当前节点的校验规则
@@ -40,7 +40,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
             return;
         }
 
-        Assert.notNull(param, "参数值为空！");
+        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
 
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
 
@@ -55,7 +55,10 @@ public class DomainValidExecutor extends AbstractValidExecutor {
             Class<?> type = declaredField.getType();
 
             // 属性值
+            boolean accessible = declaredField.isAccessible();
+            declaredField.setAccessible(Boolean.TRUE);
             Object subParam = declaredField.get(param);
+            declaredField.setAccessible(accessible);
 
             // 值类型
             ValueType valueType = ValueType.getInstance(type);

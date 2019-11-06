@@ -31,11 +31,11 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
             return;
         }
 
-        Assert.notNull(param,"参数值为空！");
+        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
 
         Integer value = Integer.valueOf(param.toString());
 
-        Assert.isTrue(value <= strategy.getMaxLength() && value >= strategy.getMinLength(),"参数值不合法");
+        Assert.isTrue(value <= strategy.getMaxLength() && value >= strategy.getMinLength(),String.format("%s参数值[%s]不合法！", strategyNode.getNodeKey(),param));
 
         // TODO 告警校验
     }

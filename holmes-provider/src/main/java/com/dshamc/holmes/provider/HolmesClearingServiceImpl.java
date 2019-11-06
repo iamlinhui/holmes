@@ -1,4 +1,4 @@
-package com.dshamc.holmes.provider.executor;
+package com.dshamc.holmes.provider;
 
 import com.dshamc.cia.clearing.domain.CapitalExpectRepay;
 import com.dshamc.cia.clearing.domain.CapitalRealRepay;
@@ -24,13 +24,13 @@ public class HolmesClearingServiceImpl implements HolmesClearingService {
 
     private static final Logger logger = LoggerFactory.getLogger(HolmesClearingServiceImpl.class);
 
-    @Holmes(strategyKey = "inExpectCalc")
+    @Holmes(strategyKey = "inExpectCalc", channelExpression = "#expectCalcDetail?.order?.loanChannelId")
     @Override
     public List<CapitalExpectRepay> inExpectCalc(ExpectCalcDetail expectCalcDetail, Integer type) {
         return null;
     }
 
-    @Holmes(strategyKey = "outExpectCalc")
+    @Holmes(strategyKey = "outExpectCalc",channelExpression = "#expectCalcDetail?.order?.loanChannelId")
     @Override
     public Object outExpectCalc(List<CapitalExpectRepay> capitalExpectRepayList) {
         return null;

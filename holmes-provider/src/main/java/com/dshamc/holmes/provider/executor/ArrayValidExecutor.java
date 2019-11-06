@@ -1,15 +1,22 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.alibaba.fastjson.JSON;
+import com.dshamc.holmes.SpElUtil;
 import com.dshamc.holmes.Strategy;
 import com.dshamc.holmes.StrategyNode;
 import com.dshamc.holmes.ValueType;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.util.Assert;
 
 import javax.annotation.Resource;
 import java.lang.reflect.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Component
 public class ArrayValidExecutor extends AbstractValidExecutor {
@@ -19,9 +26,34 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
     private ValidHandler validHandler;
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) {
+    public void validHandle(Object param, StrategyNode strategyNode) throws Exception {
+
+        // 当前节点的校验规则
+        Strategy strategy = strategyNode.getStrategy();
+
+        // 开关是否打开
+        if (!Objects.equals(Boolean.TRUE, strategy.getOpen())) {
+            return;
+        }
+        // 规则允许为空 && 参数值也是空
+        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.isNull(param)) {
+            return;
+        }
+
+        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
 
 
+        Boolean result = SpElUtil.parse("#cusExpectRepays?.size() eq #cusExpectRepays[0].loanTerm", ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);
+        Assert.isTrue(result, String.format("[%s]SpEl校验不通过!!!", strategyNode.getNodeKey()));
+
+        List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
+
+        Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
+        Collection list = (Collection) param;
+        for (Object object : list) {
+            ValueType valueType = ValueType.getInstance(object.getClass());
+            validHandler.valid(valueType, object, stringStrategyNodeMap.get(strategyNode.getNodeKey()));
+        }
 
 
     }

@@ -28,7 +28,7 @@ public class EnumValidExecutor extends AbstractValidExecutor {
         List<String> enumStrategyList = strategy.getEnumStrategyList();
 
         if (!CollectionUtils.isEmpty(enumStrategyList)) {
-            Assert.isTrue(enumStrategyList.contains(param.toString()),"枚举值不合法");
+            Assert.isTrue(enumStrategyList.contains(param.toString()), String.format("%s枚举值不合法", strategyNode.getNodeKey()));
         }
 
 
