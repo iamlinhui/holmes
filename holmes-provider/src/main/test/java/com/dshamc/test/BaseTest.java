@@ -37,15 +37,12 @@ public class BaseTest {
 
         Method[] declaredMethods = HolmesClearingServiceImpl.class.getMethods();
 
-
         for (Method declaredMethod : declaredMethods) {
 
-
-            boolean aPublic = Modifier.isPublic(declaredMethod.getModifiers());
-
+            boolean isPublic = Modifier.isPublic(declaredMethod.getModifiers());
             Holmes holmes = AnnotationUtils.findAnnotation(declaredMethod, Holmes.class);
 
-            if (aPublic && holmes != null) {
+            if (isPublic && holmes != null) {
 
                 StrategyNode strategyRootNode = new StrategyNode();
                 strategyRootNode.setNodeKey(holmes.strategyKey());
@@ -60,8 +57,6 @@ public class BaseTest {
 
                 System.out.println(JSON.toJSONString(strategyRootNode));
             }
-
-
         }
     }
 

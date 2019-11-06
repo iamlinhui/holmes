@@ -2,6 +2,7 @@ package com.dshamc.holmes.provider.aop;
 
 import com.alibaba.fastjson.JSON;
 import com.dshamc.holmes.Holmes;
+import com.dshamc.holmes.SpElUtil;
 import com.dshamc.holmes.StrategyNode;
 import com.dshamc.holmes.ValueType;
 import com.dshamc.holmes.provider.executor.ValidHandler;
@@ -52,17 +53,15 @@ public class ValidateInterceptor implements Ordered {
         }
 
 
-        // 校验策略 key
+        // 校验策略 key TODO 获取 规则
         String strategyKey = holmes.strategyKey();
-
-
-        //
+        String channelExpression = holmes.channelExpression();
+        String channelId = SpElUtil.parse(channelExpression, method, joinPoint.getArgs());
 
         StrategyNode rootStrategyNode = JSON.parseObject(strategy, StrategyNode.class);
 
 
         List<StrategyNode> strategyNodeList = rootStrategyNode.getStrategyNodeList();
-
         Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
 
         List<Object> argumentList = getArguments(joinPoint.getArgs());

@@ -27,7 +27,7 @@ public class SpElUtil {
      */
     private static final LocalVariableTableParameterNameDiscoverer discoverer = new LocalVariableTableParameterNameDiscoverer();
 
-    private static String parse(String spEl, Method method, Object[] args) {
+    public static String parse(String spEl, Method method, Object[] args) {
         String[] paraNameArr = discoverer.getParameterNames(method);
         if (StringUtils.isEmpty(spEl) || Objects.isNull(paraNameArr)) {
             return method.getName();

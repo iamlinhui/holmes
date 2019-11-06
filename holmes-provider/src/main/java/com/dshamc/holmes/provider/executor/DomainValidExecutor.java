@@ -3,7 +3,6 @@ package com.dshamc.holmes.provider.executor;
 import com.dshamc.holmes.Strategy;
 import com.dshamc.holmes.StrategyNode;
 import com.dshamc.holmes.ValueType;
-import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +11,7 @@ import org.springframework.util.Assert;
 
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +50,12 @@ public class DomainValidExecutor extends AbstractValidExecutor {
         Field[] declaredFields = param.getClass().getDeclaredFields();
 
         for (Field declaredField : declaredFields) {
+
+            //静态成员变量 可能存在Slf4j的logger 静态成员变量
+            boolean isStatic = Modifier.isStatic(declaredField.getModifiers());
+            if (isStatic) {
+                continue;
+            }
 
             // 类型
             Class<?> type = declaredField.getType();

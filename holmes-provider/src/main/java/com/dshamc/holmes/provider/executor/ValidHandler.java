@@ -18,7 +18,7 @@ public class ValidHandler {
 
     public void register(ValueType valueType, AbstractValidExecutor abstractValidExecutor) {
         AbstractValidExecutor groupFlowExecutor = executors.put(valueType, abstractValidExecutor);
-        Assert.isNull(groupFlowExecutor, "");
+        Assert.isNull(groupFlowExecutor, "执行策略注册重复!!!");
     }
 
 
