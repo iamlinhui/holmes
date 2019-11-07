@@ -1,4 +1,4 @@
-package com.dshamc.holmes;
+package com.dshamc.holmes.provider.pojo;
 
 
 import com.google.common.collect.Lists;

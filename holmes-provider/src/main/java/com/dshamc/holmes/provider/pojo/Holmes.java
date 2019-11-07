@@ -1,4 +1,4 @@
-package com.dshamc.holmes;
+package com.dshamc.holmes.provider.pojo;
 
 import javax.validation.Constraint;
 import javax.validation.Payload;
@@ -34,23 +34,6 @@ public @interface Holmes {
     String channelExpression();
 
     String describe() default "";
-
-    String[] fields() default {};
-
-    String regexp() default "";
-
-    String message() default "{javax.validation.constraints.Max.message}";
-
-    Class<?>[] groups() default {};
-
-    Class<? extends Payload>[] payload() default {};
-
-    @Target({METHOD, FIELD, ANNOTATION_TYPE, CONSTRUCTOR, PARAMETER})
-    @Retention(RUNTIME)
-    @Documented
-    @interface List {
-        Holmes[] value();
-    }
 
 
 }

@@ -1,8 +1,10 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.Strategy;
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
+import com.dshamc.holmes.provider.utils.SpElUtil;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +16,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @Component
 public class DomainValidExecutor extends AbstractValidExecutor {
@@ -27,23 +28,13 @@ public class DomainValidExecutor extends AbstractValidExecutor {
     @Override
     public void validHandle(Object param, StrategyNode strategyNode) throws Exception {
 
-
-        // 当前节点的校验规则
-        Strategy strategy = strategyNode.getStrategy();
-
-        // 开关是否打开
-        if (!Objects.equals(Boolean.TRUE, strategy.getOpen())) {
-            return;
-        }
-        // 规则允许为空 && 参数值也是空
-        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.isNull(param)) {
+        if (super.preValid(param, strategyNode)) {
             return;
         }
 
-        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
+        super.spElExpressionValid(param, strategyNode);
 
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
-
         Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
 
 
@@ -57,27 +48,23 @@ public class DomainValidExecutor extends AbstractValidExecutor {
                 continue;
             }
 
-            // 类型
-            Class<?> type = declaredField.getType();
-
             // 属性值
             boolean accessible = declaredField.isAccessible();
             declaredField.setAccessible(Boolean.TRUE);
             Object subParam = declaredField.get(param);
             declaredField.setAccessible(accessible);
 
-            // 值类型
-            ValueType valueType = ValueType.getInstance(type);
-
             // 子属性规则
             StrategyNode subStrategyNode = stringStrategyNodeMap.get(declaredField.getName());
 
             // 校验
-            validHandler.valid(valueType, subParam, subStrategyNode);
+            validHandler.valid(subParam, subStrategyNode);
         }
 
 
     }
+
+
 
     @Override
     ValueType getValueType() {

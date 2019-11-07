@@ -1,11 +1,18 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
+import com.dshamc.holmes.provider.utils.SpElUtil;
+import com.google.common.collect.ImmutableMap;
+import org.springframework.util.Assert;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import java.lang.reflect.AccessibleObject;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 
 public abstract class AbstractValidExecutor {
 
@@ -22,4 +29,43 @@ public abstract class AbstractValidExecutor {
     public abstract void validHandle(Object param, StrategyNode strategyNode) throws Exception;
 
     public abstract StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception;
+
+
+    /**
+     * 前置校验是否能为空 当前节点开关是否打开
+     * @param param 节点参数
+     * @param strategyNode 节点校验策略
+     * @return 是否跳过
+     */
+    public boolean preValid(Object param,StrategyNode strategyNode) {
+        // 当前节点的校验规则
+        Strategy strategy = strategyNode.getStrategy();
+
+        // 开关是否打开
+        if (!Objects.equals(Boolean.TRUE, strategy.getOpen())) {
+            return true;
+        }
+        // 规则允许为空 && 参数值也是空
+        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.isNull(param)) {
+            return true;
+        }
+
+        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
+
+        return false;
+    }
+
+
+    public void spElExpressionValid(Object param, StrategyNode strategyNode) {
+
+        Strategy strategy = strategyNode.getStrategy();
+
+        // 校验SpEl 表达式
+        List<String> spElExpressionList = strategy.getSpElExpressionList();
+        for (String spElExpression : spElExpressionList) {
+            // eg : 校验期数的 #cusExpectRepays?.size() eq #cusExpectRepays.?[loanTerm eq #cusExpectRepays?.size()].size()
+            Boolean result = SpElUtil.parse(spElExpression, ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);
+            Assert.isTrue(result, String.format("[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(),spElExpression));
+        }
+    }
 }

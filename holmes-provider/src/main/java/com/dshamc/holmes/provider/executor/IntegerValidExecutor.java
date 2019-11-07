@@ -1,16 +1,13 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.Strategy;
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
-import com.google.common.collect.Lists;
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
+import com.dshamc.holmes.provider.utils.AssertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.util.Assert;
 
 import java.lang.reflect.AccessibleObject;
-import java.lang.reflect.AnnotatedElement;
-import java.util.Objects;
 
 @Component
 public class IntegerValidExecutor extends AbstractValidExecutor {
@@ -19,25 +16,18 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
     @Override
     public void validHandle(Object param, StrategyNode strategyNode) {
 
-        // 当前节点的校验规则
+        if (super.preValid(param, strategyNode)) {
+            return;
+        }
+
         Strategy strategy = strategyNode.getStrategy();
 
-        // 开关是否打开
-        if (!Objects.equals(Boolean.TRUE, strategy.getOpen())) {
-            return;
-        }
-        // 规则允许为空 && 参数值也是空
-        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.isNull(param)) {
-            return;
-        }
+        Integer value = (Integer) param;
+        AssertUtil.isTrue(
+                value <= strategy.getMaxLength() && value >= strategy.getMinLength(),
+                String.format("%s参数值[%s]有效范围不合法！", strategyNode.getNodeKey(),param)
+        );
 
-        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
-
-        Integer value = Integer.valueOf(param.toString());
-
-        Assert.isTrue(value <= strategy.getMaxLength() && value >= strategy.getMinLength(),String.format("%s参数值[%s]不合法！", strategyNode.getNodeKey(),param));
-
-        // TODO 告警校验
     }
 
     @Override

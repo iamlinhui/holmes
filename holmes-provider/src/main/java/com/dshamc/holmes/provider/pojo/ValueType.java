@@ -1,6 +1,7 @@
-package com.dshamc.holmes;
+package com.dshamc.holmes.provider.pojo;
 
 import com.dshamc.cia.clearing.domain.ExpectCalcDetail;
+import com.dshamc.holmes.provider.utils.DomainUtil;
 import com.google.common.collect.Lists;
 import lombok.Getter;
 
@@ -33,6 +34,8 @@ public enum ValueType {
     BOOLEAN(Boolean.class, boolean.class),
 
     ENUM(),
+
+    ROOT(),
 
     DOMAIN(DomainUtil.getClazzName(ExpectCalcDetail.class.getPackage().getName(), Boolean.TRUE));
 

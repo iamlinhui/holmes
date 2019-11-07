@@ -1,19 +1,15 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.Strategy;
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
 import com.google.common.collect.Lists;
-import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 import java.lang.reflect.AccessibleObject;
-import java.lang.reflect.AnnotatedElement;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 @Component
@@ -23,9 +19,11 @@ public class EnumValidExecutor extends AbstractValidExecutor {
     @Override
     public void validHandle(Object param, StrategyNode strategyNode) {
 
-        Strategy strategy = strategyNode.getStrategy();
+        if (super.preValid(param, strategyNode)) {
+            return;
+        }
 
-        List<String> enumStrategyList = strategy.getEnumStrategyList();
+        List<String> enumStrategyList = strategyNode.getStrategy().getEnumStrategyList();
 
         if (!CollectionUtils.isEmpty(enumStrategyList)) {
             Assert.isTrue(enumStrategyList.contains(param.toString()), String.format("%s枚举值不合法", strategyNode.getNodeKey()));

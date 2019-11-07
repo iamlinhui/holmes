@@ -1,9 +1,10 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.SpElUtil;
-import com.dshamc.holmes.Strategy;
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
+import com.dshamc.holmes.provider.utils.AssertUtil;
+import com.dshamc.holmes.provider.utils.SpElUtil;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -16,7 +17,6 @@ import java.lang.reflect.*;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 @Component
 public class ArrayValidExecutor extends AbstractValidExecutor {
@@ -28,35 +28,33 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
     @Override
     public void validHandle(Object param, StrategyNode strategyNode) throws Exception {
 
-        // 当前节点的校验规则
+        // 前置校验
+        if (super.preValid(param, strategyNode)) {
+            return;
+        }
+
+        Collection listParam = (Collection) param;
+
+        // 当前节点规则
         Strategy strategy = strategyNode.getStrategy();
 
-        // 开关是否打开
-        if (!Objects.equals(Boolean.TRUE, strategy.getOpen())) {
-            return;
-        }
-        // 规则允许为空 && 参数值也是空
-        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.isNull(param)) {
-            return;
-        }
+        // 校验集合大小
+        AssertUtil.isTrue(listParam.size() <= strategy.getMaxLength() && listParam.size() >= strategy.getMinLength(), String.format("%s集合大小不合法", strategyNode.getNodeKey()));
 
-        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
+        // 校验SpEl 表达式
+        super.spElExpressionValid(param, strategyNode);
 
-
-        Boolean result = SpElUtil.parse("#cusExpectRepays?.size() eq #cusExpectRepays.?[loanTerm eq #cusExpectRepays?.size()].size()", ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);
-        Assert.isTrue(result, String.format("[%s]SpEl校验不通过!!!", strategyNode.getNodeKey()));
-
+        // 内部范型对象的规则
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
 
         Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
-        Collection list = (Collection) param;
-        for (Object object : list) {
-            ValueType valueType = ValueType.getInstance(object.getClass());
-            validHandler.valid(valueType, object, stringStrategyNodeMap.get(strategyNode.getNodeKey()));
+        for (Object object : listParam) {
+            StrategyNode childrenStrategyNode = stringStrategyNodeMap.get(strategyNode.getNodeKey());
+            validHandler.valid(object, childrenStrategyNode);
         }
 
-
     }
+
 
     @Override
     ValueType getValueType() {

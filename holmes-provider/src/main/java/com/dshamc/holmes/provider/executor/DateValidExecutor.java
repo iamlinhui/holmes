@@ -1,18 +1,15 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.Strategy;
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
-import com.google.common.collect.Lists;
+
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
+import com.dshamc.holmes.provider.utils.AssertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.util.Assert;
 
 import java.lang.reflect.AccessibleObject;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Objects;
 
 @Component
 public class DateValidExecutor extends AbstractValidExecutor {
@@ -21,19 +18,19 @@ public class DateValidExecutor extends AbstractValidExecutor {
     @Override
     public void validHandle(Object param, StrategyNode strategyNode) {
 
-        // 当前节点的校验规则
+        if (super.preValid(param, strategyNode)) {
+            return;
+        }
+
+        Date value = (Date) param;
+
         Strategy strategy = strategyNode.getStrategy();
+        AssertUtil.isTrue(
+        value.getTime() >= strategy.getMinLength() && value.getTime() <= strategy.getMaxLength(),
+                String.format("%s时间范围不合法", strategyNode.getNodeKey())
+        );
 
-        // 开关是否打开
-        if (!Objects.equals(Boolean.TRUE, strategy.getOpen())) {
-            return;
-        }
-        // 规则允许为空 && 参数值也是空
-        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.isNull(param)) {
-            return;
-        }
 
-        Assert.notNull(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
     }
 
     @Override

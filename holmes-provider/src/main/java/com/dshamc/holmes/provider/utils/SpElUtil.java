@@ -1,6 +1,5 @@
-package com.dshamc.holmes;
+package com.dshamc.holmes.provider.utils;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.expression.MethodBasedEvaluationContext;
 import org.springframework.core.LocalVariableTableParameterNameDiscoverer;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
@@ -8,7 +7,6 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 import java.lang.reflect.Method;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * @author lynn
@@ -27,18 +25,15 @@ public class SpElUtil {
      */
     private static final LocalVariableTableParameterNameDiscoverer discoverer = new LocalVariableTableParameterNameDiscoverer();
 
-    public static String parse(String spEl, Method method, Object[] args) {
+    public static <T> T parse(String spEl, Method method, Object[] args,Class<T> clazz) {
         String[] paraNameArr = discoverer.getParameterNames(method);
-        if (StringUtils.isEmpty(spEl) || Objects.isNull(paraNameArr)) {
-            return method.getName();
-        }
         //上下文
         StandardEvaluationContext context = new StandardEvaluationContext();
         //把方法参数放入上下文中
         for (int i = 0; i < paraNameArr.length; i++) {
             context.setVariable(paraNameArr[i], args[i]);
         }
-        return spelExpressionParser.parseExpression(spEl).getValue(context, String.class);
+        return spelExpressionParser.parseExpression(spEl).getValue(context, clazz);
     }
 
     public static <T> T parse(Object rootObject, String spEl, Method method, Object[] args, Class<T> clazz) {

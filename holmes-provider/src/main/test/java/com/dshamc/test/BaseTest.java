@@ -6,12 +6,16 @@ import com.dshamc.cia.clearing.domain.ExpectCalcDetail;
 import com.dshamc.cia.clearing.domain.PayOrder;
 import com.dshamc.cia.platform.enums.ActualOrderType;
 import com.dshamc.cia.platform.enums.OrderType;
-import com.dshamc.holmes.Holmes;
-import com.dshamc.holmes.StrategyNode;
+import com.dshamc.holmes.HolmesClearingService;
 import com.dshamc.holmes.provider.DubboProviderBootstrap;
-import com.dshamc.holmes.provider.HolmesClearingServiceImpl;
 import com.dshamc.holmes.provider.executor.ValidHandler;
+import com.dshamc.holmes.provider.pojo.Holmes;
+import com.dshamc.holmes.provider.pojo.Strategy;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
+import com.dshamc.holmes.provider.service.HolmesClearingServiceImpl;
 import com.google.common.collect.Lists;
+import org.apache.curator.shaded.com.google.common.collect.ImmutableList;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,8 +48,15 @@ public class BaseTest {
 
             if (isPublic && holmes != null) {
 
+
+                Strategy strategy = new Strategy();
+                strategy.setOpen(Boolean.TRUE);
+                strategy.setValueType(ValueType.ROOT);
+                strategy.setSpElExpressionList(ImmutableList.of("T(com.dshamc.holmes.provider.check.SpringCheck).check(#cusExpectRepays)"));
+
                 StrategyNode strategyRootNode = new StrategyNode();
                 strategyRootNode.setNodeKey(holmes.strategyKey());
+                strategyRootNode.setStrategy(strategy);
 
                 Parameter[] parameters = declaredMethod.getParameters();
 
@@ -62,7 +73,7 @@ public class BaseTest {
 
 
     @Autowired
-    private HolmesClearingServiceImpl holmesClearingService;
+    private HolmesClearingService holmesClearingService;
 
 
     @Test
@@ -70,7 +81,7 @@ public class BaseTest {
 
         PayOrder payOrder = new PayOrder();
         payOrder.setCapitalRate(0);
-        payOrder.setLoanChannelId(0);
+        payOrder.setLoanChannelId(1150);
         payOrder.setAssetId("");
         payOrder.setCusOrderId("");
         payOrder.setCapitalOrderId("");
@@ -78,7 +89,7 @@ public class BaseTest {
         payOrder.setSubOrderType(ActualOrderType.BILL_DELAY);
         payOrder.setCapitalPlanId("");
         payOrder.setLoanName("");
-        payOrder.setLoanTerm(0);
+        payOrder.setLoanTerm(1);
         payOrder.setLoanAmount(0L);
         payOrder.setPaymentTime(new Date());
         payOrder.setCusRate(0);
@@ -100,13 +111,13 @@ public class BaseTest {
         cusExpectRepay.setLoanTerm(1);
         cusExpectRepay.setLoanAmount(0L);
         cusExpectRepay.setPaymentDate(new Date());
-        cusExpectRepay.setRepayTerm(0);
+        cusExpectRepay.setRepayTerm(1);
         cusExpectRepay.setRepayDate(new Date());
         cusExpectRepay.setRepayTotal(0L);
         cusExpectRepay.setRepayPrincipal(0L);
         cusExpectRepay.setRepayFee(0L);
         cusExpectRepay.setNotRepayPrincipal(0L);
-        cusExpectRepay.setLoanChannelId(0);
+        cusExpectRepay.setLoanChannelId(1150);
         cusExpectRepay.setThirdChannelId("");
 
 

@@ -1,4 +1,4 @@
-package com.dshamc.holmes;
+package com.dshamc.holmes.provider.utils;
 
 import java.io.File;
 import java.io.IOException;

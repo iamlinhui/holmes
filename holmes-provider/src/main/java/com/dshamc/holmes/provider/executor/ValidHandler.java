@@ -1,8 +1,7 @@
 package com.dshamc.holmes.provider.executor;
 
-import com.dshamc.holmes.Strategy;
-import com.dshamc.holmes.StrategyNode;
-import com.dshamc.holmes.ValueType;
+import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.provider.pojo.ValueType;
 import com.google.common.collect.Maps;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
@@ -22,8 +21,8 @@ public class ValidHandler {
     }
 
 
-    public void valid(ValueType valueType, Object param, StrategyNode strategyNode) throws Exception {
-        AbstractValidExecutor abstractValidExecutor = executors.get(valueType);
+    public void valid(Object param, StrategyNode strategyNode) throws Exception {
+        AbstractValidExecutor abstractValidExecutor = executors.get(strategyNode.getStrategy().getValueType());
         abstractValidExecutor.validHandle(param, strategyNode);
     }
 
