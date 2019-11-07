@@ -15,7 +15,7 @@ public class DoubleValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode) {
         if (super.preValid(param, strategyNode)) {
             return;
         }
@@ -23,7 +23,10 @@ public class DoubleValidExecutor extends AbstractValidExecutor {
         Strategy strategy = strategyNode.getStrategy();
 
         Double value = (Double) param;
-        AssertUtil.isTrue(value <= strategy.getMaxLength() && value >= strategy.getMinLength(),String.format("%s参数值[%s]有效范围不合法！", strategyNode.getNodeKey(),param));
+        AssertUtil.isTrue(
+                value <= strategy.getMaxLength() && value >= strategy.getMinLength(),
+                String.format("%s参数值[%s]有效范围不合法！", strategyNode.getNodeKey(),param)
+        );
 
 
     }

@@ -9,6 +9,13 @@ import org.springframework.stereotype.Component;
 import java.lang.reflect.AccessibleObject;
 import java.util.Map;
 
+/**
+ * 操作器
+ *
+ * @author lynn
+ * @date 2019/11/7 15:46
+ * @since v1.0.0
+ */
 @Component
 public class ValidHandler {
 
@@ -24,7 +31,7 @@ public class ValidHandler {
     public void valid(Object param, StrategyNode strategyNode) throws Exception {
         AbstractValidExecutor abstractValidExecutor = executors.get(strategyNode.getStrategy().getValueType());
         AssertUtil.notNull(abstractValidExecutor, String.format("获取%s类型校验器为空", strategyNode.getStrategy().getValueType()));
-        abstractValidExecutor.validHandle(param, strategyNode);
+        abstractValidExecutor.valid(param, strategyNode);
     }
 
     public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {

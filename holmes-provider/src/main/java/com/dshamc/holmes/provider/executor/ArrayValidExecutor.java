@@ -23,7 +23,7 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
     private ValidHandler validHandler;
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) throws Exception {
+    public void valid(Object param, StrategyNode strategyNode) throws Exception {
 
         // 前置校验
         if (super.preValid(param, strategyNode)) {

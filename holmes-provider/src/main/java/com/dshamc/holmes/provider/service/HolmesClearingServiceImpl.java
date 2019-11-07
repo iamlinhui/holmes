@@ -14,7 +14,7 @@ import java.util.List;
 public class HolmesClearingServiceImpl implements HolmesClearingService {
 
     @Override
-    @Holmes(strategyKey = "inExpectCalc", channelExpression = "#expectCalcDetail?.order?.loanChannelId")
+    @Holmes(strategyKey = "inExpectCalc", channelExpression = "#expectCalcDetail?.order?.loanChannelId",describe = "expectCalc入参校验")
     public void inExpectCalc(ExpectCalcDetail expectCalcDetail, Integer type) {
 
     }

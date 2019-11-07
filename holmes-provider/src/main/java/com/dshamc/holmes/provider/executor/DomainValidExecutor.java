@@ -23,7 +23,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) throws Exception {
+    public void valid(Object param, StrategyNode strategyNode) throws Exception {
 
         if (super.preValid(param, strategyNode)) {
             return;

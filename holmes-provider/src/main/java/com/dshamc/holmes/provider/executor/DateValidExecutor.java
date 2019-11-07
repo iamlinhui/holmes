@@ -16,7 +16,7 @@ public class DateValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode) {
 
         if (super.preValid(param, strategyNode)) {
             return;
@@ -47,8 +47,8 @@ public class DateValidExecutor extends AbstractValidExecutor {
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
         strategy.setDefaultValue(new Date(-28800000L));
-        // 1970-01-01 00:00:00
-        strategy.setMinLength(-28800000L);
+        // 1970-01-01 08:00:00
+        strategy.setMinLength(0L);
         // 2029-01-01 00:00:00
         strategy.setMaxLength(1861891200000L);
         strategy.setAllowNull(Boolean.FALSE);

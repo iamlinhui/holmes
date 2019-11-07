@@ -13,6 +13,13 @@ import java.lang.reflect.AccessibleObject;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * 执行器
+ *
+ * @author lynn
+ * @date 2019/11/7 15:45
+ * @since v1.0.0
+ */
 public abstract class AbstractValidExecutor {
 
     @Resource
@@ -23,20 +30,47 @@ public abstract class AbstractValidExecutor {
         validHandler.register(getValueType(), this);
     }
 
+    /**
+     * 执行器类型
+     *
+     * @return ValueType
+     * @author lynn
+     * @date 2019/11/7 15:47
+     * @since v1.0.0
+     */
     abstract ValueType getValueType();
 
-    public abstract void validHandle(Object param, StrategyNode strategyNode) throws Exception;
+    /**
+     * 校验
+     *
+     * @param param        节点参数
+     * @param strategyNode 节点校验策略
+     * @throws Exception exp
+     * @author lynn
+     * @date 2019/11/7 15:47
+     * @since v1.0.0
+     */
+    public abstract void valid(Object param, StrategyNode strategyNode) throws Exception;
 
+    /**
+     * 初始化规则
+     *
+     * @throws Exception exp
+     * @author lynn
+     * @date 2019/11/7 15:47
+     * @since v1.0.0
+     */
     public abstract StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception;
 
 
     /**
      * 前置校验是否能为空 当前节点开关是否打开
-     * @param param 节点参数
+     *
+     * @param param        节点参数
      * @param strategyNode 节点校验策略
      * @return 是否跳过
      */
-    public boolean preValid(Object param,StrategyNode strategyNode) {
+    public boolean preValid(Object param, StrategyNode strategyNode) {
         // 当前节点的校验规则
         Strategy strategy = strategyNode.getStrategy();
 
@@ -55,6 +89,15 @@ public abstract class AbstractValidExecutor {
     }
 
 
+    /**
+     * SpEl表达式校验
+     *
+     * @param param        参数
+     * @param strategyNode 节点规则
+     * @author lynn
+     * @date 2019/11/7 15:44
+     * @since v1.0.0
+     */
     public void spElExpressionValid(Object param, StrategyNode strategyNode) {
 
         Strategy strategy = strategyNode.getStrategy();
@@ -64,7 +107,7 @@ public abstract class AbstractValidExecutor {
         for (String spElExpression : spElExpressionList) {
             // eg : 校验期数的 #cusExpectRepays?.size() eq #cusExpectRepays.?[loanTerm eq #cusExpectRepays?.size()].size()
             Boolean result = SpElUtil.parse(spElExpression, ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);
-            Assert.isTrue(result, String.format("[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(),spElExpression));
+            Assert.isTrue(result, String.format("[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(), spElExpression));
         }
     }
 }

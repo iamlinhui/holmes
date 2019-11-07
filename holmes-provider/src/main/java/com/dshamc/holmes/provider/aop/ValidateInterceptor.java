@@ -93,7 +93,7 @@ public class ValidateInterceptor implements Ordered {
         }
 
         stopWatch.start("节点自定义校验");
-        // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.SpringCheck).check(#cusExpectRepays)
+        // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.SpringCheck).check(#expectCalcDetail,#type)
         List<String> spElExpressionList = rootStrategyNode.getStrategy().getSpElExpressionList();
         for (String rootSpElExpression : spElExpressionList) {
             Boolean result = SpElUtil.parse(rootSpElExpression, method, joinPoint.getArgs(),Boolean.class);

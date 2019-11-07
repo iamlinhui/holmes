@@ -17,7 +17,7 @@ public class EnumValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void validHandle(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode) {
 
         if (super.preValid(param, strategyNode)) {
             return;
