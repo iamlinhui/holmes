@@ -1,6 +1,7 @@
 package com.dshamc.holmes.provider.check;
 
 import com.dshamc.cia.clearing.domain.CusExpectRepay;
+import com.dshamc.cia.clearing.domain.ExpectCalcDetail;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -16,10 +17,10 @@ import java.util.List;
 public class SpringCheck {
 
 
-    public static boolean check(List<CusExpectRepay> cusExpectRepayList) {
+    public static boolean check(ExpectCalcDetail expectCalcDetail , Integer type) {
 
 
-        log.info("这里是cusExpectRepayList的自定义校验{}",cusExpectRepayList);
+        log.info("这里是cusExpectRepayList的自定义校验{},{}",expectCalcDetail,type);
 
         return true;
 
