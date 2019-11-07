@@ -15,7 +15,7 @@ public class ValidHandler {
 
     private Map<ValueType, AbstractValidExecutor> executors = Maps.newHashMap();
 
-    public void register(ValueType valueType, AbstractValidExecutor abstractValidExecutor) {
+    void register(ValueType valueType, AbstractValidExecutor abstractValidExecutor) {
         AbstractValidExecutor groupFlowExecutor = executors.put(valueType, abstractValidExecutor);
         AssertUtil.isNull(groupFlowExecutor, "执行策略注册重复!!!");
     }

@@ -1,9 +1,11 @@
 package com.dshamc.test;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.util.IOUtils;
 import com.dshamc.cia.clearing.domain.CusExpectRepay;
 import com.dshamc.cia.clearing.domain.ExpectCalcDetail;
 import com.dshamc.cia.clearing.domain.PayOrder;
+import com.dshamc.cia.commons.utils.file.FileUtils;
 import com.dshamc.cia.platform.enums.ActualOrderType;
 import com.dshamc.cia.platform.enums.OrderType;
 import com.dshamc.holmes.HolmesClearingService;
@@ -21,8 +23,12 @@ import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.junit4.SpringRunner;
 
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
@@ -139,14 +145,46 @@ public class BaseTest {
         Integer type = 0;
 
 
-        long l = System.currentTimeMillis();
+        for (int i = 0; i < 10; i++) {
+            long l = System.currentTimeMillis();
 
-        holmesClearingService.inExpectCalc(expectCalcDetail, type);
-
-
-        System.out.println(System.currentTimeMillis() - l);
+            holmesClearingService.inExpectCalc(expectCalcDetail, type);
 
 
+            System.out.println(System.currentTimeMillis() - l);
+        }
+
+
+
+    }
+
+    @Test
+    public void testJson() throws IOException {
+
+        ClassPathResource resource = new ClassPathResource("ExpectCalc.json");
+
+        InputStream inputStream = resource.getInputStream();
+
+        StringBuilder stringBuilder = new StringBuilder();
+
+        byte[] bs = new byte[1024];
+        int len;
+        while ((len = inputStream.read(bs)) != -1) {
+            stringBuilder.append(new String(bs, 0, len));
+        }
+        inputStream.close();
+
+
+        ExpectCalcDetail detail = JSON.parseObject(stringBuilder.toString(), ExpectCalcDetail.class);
+        Integer type = 0;
+
+        for (int i = 0; i < 10; i++) {
+            long l = System.currentTimeMillis();
+
+            holmesClearingService.inExpectCalc(detail, type);
+
+            System.out.println(System.currentTimeMillis() - l);
+        }
 
     }
 }
