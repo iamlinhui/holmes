@@ -54,11 +54,9 @@ public class BaseTest {
 
             if (isPublic && holmes != null) {
 
-
                 Strategy strategy = new Strategy();
                 strategy.setOpen(Boolean.TRUE);
                 strategy.setValueType(ValueType.ROOT);
-                strategy.setSpElExpressionList(ImmutableList.of("T(com.dshamc.holmes.provider.check.SpringCheck).check(#cusExpectRepays)"));
 
                 StrategyNode strategyRootNode = new StrategyNode();
                 strategyRootNode.setNodeKey(holmes.strategyKey());
