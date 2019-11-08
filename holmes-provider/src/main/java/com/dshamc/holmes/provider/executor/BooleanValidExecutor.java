@@ -2,6 +2,7 @@ package com.dshamc.holmes.provider.executor;
 
 import com.dshamc.holmes.provider.pojo.Strategy;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.ValueType;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -13,9 +14,9 @@ public class BooleanValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void valid(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) {
 
-        if (super.preValid(param, strategyNode)) {
+        if (super.preValid(param, strategyNode, validateResult)) {
             return;
         }
 

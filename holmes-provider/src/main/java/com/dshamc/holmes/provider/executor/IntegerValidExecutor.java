@@ -1,9 +1,9 @@
 package com.dshamc.holmes.provider.executor;
 
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.Strategy;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
 import com.dshamc.holmes.provider.pojo.ValueType;
-import com.dshamc.holmes.provider.utils.AssertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
@@ -14,18 +14,18 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void valid(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) {
 
-        if (super.preValid(param, strategyNode)) {
+        if (super.preValid(param, strategyNode, validateResult)) {
             return;
         }
 
         Strategy strategy = strategyNode.getStrategy();
 
         Integer value = (Integer) param;
-        AssertUtil.isTrue(
+        validateResult.isTrueError(
                 value <= strategy.getMaxLength() && value >= strategy.getMinLength(),
-                String.format("%s参数值[%s]有效范围不合法！", strategyNode.getNodeKey(),param)
+                String.format("%s参数值[%s]有效范围不合法！", strategyNode.getNodeKey(), param)
         );
 
     }
@@ -36,7 +36,7 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
     }
 
     @Override
-    public StrategyNode initStrategyNode(String strategyKey ,Class<?> type, AccessibleObject accessibleObject) {
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) {
         Strategy strategy = new Strategy();
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());

@@ -10,11 +10,11 @@ import java.util.List;
 public interface HolmesClearingService {
 
 
-    void inExpectCalc(ExpectCalcDetail expectCalcDetail ,Integer type);
+    ValidateResult inExpectCalc(ExpectCalcDetail expectCalcDetail, Integer type);
 
-    void outExpectCalc(List<CapitalExpectRepay> capitalExpectRepayList);
+    ValidateResult outExpectCalc(List<CapitalExpectRepay> capitalExpectRepayList);
 
-    void inRealCalc(RealCalcDetail realCalcDetail);
+    ValidateResult inRealCalc(RealCalcDetail realCalcDetail);
 
-    void outRealCalc(List<CapitalRealRepay> capitalRealRepayList);
+    ValidateResult outRealCalc(List<CapitalRealRepay> capitalRealRepayList);
 }

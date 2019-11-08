@@ -9,6 +9,7 @@ import com.dshamc.cia.commons.utils.file.FileUtils;
 import com.dshamc.cia.platform.enums.ActualOrderType;
 import com.dshamc.cia.platform.enums.OrderType;
 import com.dshamc.holmes.HolmesClearingService;
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.DubboProviderBootstrap;
 import com.dshamc.holmes.provider.executor.ValidHandler;
 import com.dshamc.holmes.provider.pojo.Holmes;
@@ -146,7 +147,9 @@ public class BaseTest {
         for (int i = 0; i < 10; i++) {
             long l = System.currentTimeMillis();
 
-            holmesClearingService.inExpectCalc(expectCalcDetail, type);
+            ValidateResult validateResult = holmesClearingService.inExpectCalc(expectCalcDetail, type);
+
+            System.out.println(validateResult);
 
 
             System.out.println(System.currentTimeMillis() - l);
@@ -179,7 +182,9 @@ public class BaseTest {
         for (int i = 0; i < 10; i++) {
             long l = System.currentTimeMillis();
 
-            holmesClearingService.inExpectCalc(detail, type);
+            ValidateResult validateResult = holmesClearingService.inExpectCalc(detail, type);
+            System.out.println(validateResult);
+
 
             System.out.println(System.currentTimeMillis() - l);
         }

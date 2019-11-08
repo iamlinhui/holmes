@@ -1,9 +1,9 @@
 package com.dshamc.holmes.provider.executor;
 
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.Strategy;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
 import com.dshamc.holmes.provider.pojo.ValueType;
-import com.dshamc.holmes.provider.utils.AssertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
@@ -15,9 +15,9 @@ public class StringValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void valid(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) {
 
-        if (super.preValid(param, strategyNode)) {
+        if (super.preValid(param, strategyNode, validateResult)) {
             return;
         }
 
@@ -28,13 +28,13 @@ public class StringValidExecutor extends AbstractValidExecutor {
         // 正则校验
         if (StringUtils.isNoneEmpty(strategy.getPattern())) {
             boolean isMatch = Pattern.matches(strategy.getPattern(), value);
-            AssertUtil.isTrue(isMatch, String.format("%s正则匹配失败", strategyNode.getNodeKey()));
+            validateResult.isTrueError(isMatch, String.format("%s参数值[%s]正则匹配失败", strategyNode.getNodeKey(), param));
         }
 
         // 长度校验
-        AssertUtil.isTrue(
+        validateResult.isTrueError(
                 value.length() <= strategy.getMaxLength() && value.length() >= strategy.getMinLength(),
-                String.format("%s字符串长度不合法", strategyNode.getNodeKey())
+                String.format("%s参数值[%s]字符串长度不合法", strategyNode.getNodeKey(), param)
         );
     }
 
@@ -44,7 +44,7 @@ public class StringValidExecutor extends AbstractValidExecutor {
     }
 
     @Override
-    public StrategyNode initStrategyNode(String strategyKey ,Class<?> type, AccessibleObject accessibleObject) {
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) {
         Strategy strategy = new Strategy();
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());

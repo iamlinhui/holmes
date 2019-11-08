@@ -1,6 +1,7 @@
 package com.dshamc.holmes.provider.executor;
 
 import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.ValueType;
 import com.dshamc.holmes.provider.utils.AssertUtil;
 import com.google.common.collect.Maps;
@@ -28,10 +29,10 @@ public class ValidHandler {
     }
 
 
-    public void valid(Object param, StrategyNode strategyNode) throws Exception {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) throws Exception {
         AbstractValidExecutor abstractValidExecutor = executors.get(strategyNode.getStrategy().getValueType());
         AssertUtil.notNull(abstractValidExecutor, String.format("获取%s类型校验器为空", strategyNode.getStrategy().getValueType()));
-        abstractValidExecutor.valid(param, strategyNode);
+        abstractValidExecutor.valid(param, strategyNode, validateResult);
     }
 
     public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {

@@ -7,7 +7,6 @@ import lombok.Data;
 import java.util.List;
 
 /**
- *
  * @author lynn
  * @date 2019/11/5 14:57
  * @since v1.0.0
@@ -69,6 +68,11 @@ public class Strategy {
      */
     private List<String> spElExpressionList = Lists.newArrayList();
 
+
+    /**
+     * 告警条件 TODO 待定
+     */
+    private Alarm alarm;
 
 }
 

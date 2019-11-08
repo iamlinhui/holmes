@@ -2,8 +2,8 @@ package com.dshamc.holmes.provider.executor;
 
 import com.dshamc.holmes.provider.pojo.Strategy;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.ValueType;
-import com.dshamc.holmes.provider.utils.AssertUtil;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
@@ -23,10 +23,10 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
     private ValidHandler validHandler;
 
     @Override
-    public void valid(Object param, StrategyNode strategyNode) throws Exception {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) throws Exception {
 
         // 前置校验
-        if (super.preValid(param, strategyNode)) {
+        if (super.preValid(param, strategyNode, validateResult)) {
             return;
         }
 
@@ -36,10 +36,13 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
         Strategy strategy = strategyNode.getStrategy();
 
         // 校验集合大小
-        AssertUtil.isTrue(listParam.size() <= strategy.getMaxLength() && listParam.size() >= strategy.getMinLength(), String.format("%s集合大小不合法", strategyNode.getNodeKey()));
+        validateResult.isTrueError(
+                listParam.size() <= strategy.getMaxLength() && listParam.size() >= strategy.getMinLength(),
+                String.format("%s集合大小不合法", strategyNode.getNodeKey())
+        );
 
         // 校验SpEl 表达式
-        super.spElExpressionValid(param, strategyNode);
+        super.spElExpressionValid(param, strategyNode, validateResult);
 
         // 内部范型对象的规则
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
@@ -47,7 +50,7 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
         Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
         for (Object object : listParam) {
             StrategyNode childrenStrategyNode = stringStrategyNodeMap.get(strategyNode.getNodeKey());
-            validHandler.valid(object, childrenStrategyNode);
+            validHandler.valid(object, childrenStrategyNode, validateResult);
         }
 
     }

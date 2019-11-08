@@ -2,6 +2,7 @@ package com.dshamc.holmes.provider.executor;
 
 import com.dshamc.holmes.provider.pojo.Strategy;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.ValueType;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
@@ -23,13 +24,13 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void valid(Object param, StrategyNode strategyNode) throws Exception {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) throws Exception {
 
-        if (super.preValid(param, strategyNode)) {
+        if (super.preValid(param, strategyNode, validateResult)) {
             return;
         }
 
-        super.spElExpressionValid(param, strategyNode);
+        super.spElExpressionValid(param, strategyNode, validateResult);
 
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
         Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
@@ -55,7 +56,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
             StrategyNode subStrategyNode = stringStrategyNodeMap.get(declaredField.getName());
 
             // 校验
-            validHandler.valid(subParam, subStrategyNode);
+            validHandler.valid(subParam, subStrategyNode, validateResult);
         }
 
 
@@ -91,6 +92,10 @@ public class DomainValidExecutor extends AbstractValidExecutor {
         Field[] declaredFields = clazz.getDeclaredFields();
 
         for (Field declaredField : declaredFields) {
+            boolean isStatic = Modifier.isStatic(declaredField.getModifiers());
+            if (isStatic) {
+                continue;
+            }
             StrategyNode fieldStrategyNode = validHandler.initStrategyNode(declaredField.getName(), declaredField.getType(), declaredField);
             strategyNode.getStrategyNodeList().add(fieldStrategyNode);
         }

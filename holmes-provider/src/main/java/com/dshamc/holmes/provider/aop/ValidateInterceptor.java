@@ -1,12 +1,16 @@
 package com.dshamc.holmes.provider.aop;
 
 import com.alibaba.fastjson.JSON;
+import com.dshamc.holmes.ValidateResult;
+import com.dshamc.holmes.provider.executor.ValidHandler;
 import com.dshamc.holmes.provider.pojo.Holmes;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
 import com.dshamc.holmes.provider.utils.AssertUtil;
-import com.dshamc.holmes.provider.executor.ValidHandler;
 import com.dshamc.holmes.provider.utils.SpElUtil;
-import com.google.common.collect.*;
+import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Table;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -47,6 +51,7 @@ public class ValidateInterceptor implements Ordered {
 
     @PostConstruct
     public void init() throws IOException {
+        // FIXME: 2019/11/8 优化
         InputStream inputStream = new ClassPathResource("inExpectCalc.json").getInputStream();
         byte[] bs = new byte[1024];
         StringBuilder stringBuilder = new StringBuilder();
@@ -60,29 +65,28 @@ public class ValidateInterceptor implements Ordered {
     }
 
 
-
     @Resource
     private ValidHandler validHandler;
 
 
     @Around(value = "@annotation(holmes)")
-    public Object around(ProceedingJoinPoint joinPoint, Holmes holmes) throws Throwable {
+    public ValidateResult around(ProceedingJoinPoint joinPoint, Holmes holmes) throws Throwable {
+
+        ValidateResult validateResult = ValidateResult.getInstance();
 
         MethodSignature methodSignature = (MethodSignature) joinPoint.getSignature();
         Method method = methodSignature.getMethod();
         if (AnnotationUtils.findAnnotation(method, Holmes.class) == null || !holmes.required()) {
-            return joinPoint.proceed();
+            return validateResult;
         }
 
-
         StopWatch stopWatch = new StopWatch(String.format("开始%s校验", holmes.describe()));
-
 
         stopWatch.start("获取渠道规则");
         // 校验策略 key 注意 形参列表必须得有带渠道号的参数
         String strategyKey = holmes.strategyKey();
         String channelExpression = holmes.channelExpression();
-        Integer channelId = SpElUtil.parse(channelExpression, method, joinPoint.getArgs(),Integer.class);
+        Integer channelId = SpElUtil.parse(channelExpression, method, joinPoint.getArgs(), Integer.class);
         StrategyNode rootStrategyNode = strategyNodeTable.get(strategyKey, channelId);
         stopWatch.stop();
 
@@ -96,7 +100,7 @@ public class ValidateInterceptor implements Ordered {
         // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.SpringCheck).check(#expectCalcDetail,#type)
         List<String> spElExpressionList = rootStrategyNode.getStrategy().getSpElExpressionList();
         for (String rootSpElExpression : spElExpressionList) {
-            Boolean result = SpElUtil.parse(rootSpElExpression, method, joinPoint.getArgs(),Boolean.class);
+            Boolean result = SpElUtil.parse(rootSpElExpression, method, joinPoint.getArgs(), Boolean.class);
             AssertUtil.isTrue(result, String.format("%s表达式校验失败", rootSpElExpression));
         }
         stopWatch.stop();
@@ -116,14 +120,13 @@ public class ValidateInterceptor implements Ordered {
             StrategyNode strategyNode = stringStrategyNodeMap.get(clazz.getName());
 
             // 校验子节点
-            validHandler.valid(obj, strategyNode);
+            validHandler.valid(obj, strategyNode, validateResult);
         }
         stopWatch.stop();
 
+        log.info("\n{}", stopWatch.prettyPrint());
 
-        log.info("\n{}",stopWatch.prettyPrint());
-
-        return joinPoint.proceed();
+        return validateResult;
     }
 
     private List<Object> getArguments(Object[] arguments) {

@@ -1,12 +1,12 @@
 package com.dshamc.holmes.provider.executor;
 
+import com.dshamc.holmes.ValidateResult;
 import com.dshamc.holmes.provider.pojo.Strategy;
 import com.dshamc.holmes.provider.pojo.StrategyNode;
 import com.dshamc.holmes.provider.pojo.ValueType;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 import java.lang.reflect.AccessibleObject;
@@ -17,16 +17,19 @@ public class EnumValidExecutor extends AbstractValidExecutor {
 
 
     @Override
-    public void valid(Object param, StrategyNode strategyNode) {
+    public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) {
 
-        if (super.preValid(param, strategyNode)) {
+        if (super.preValid(param, strategyNode, validateResult)) {
             return;
         }
 
         List<String> enumStrategyList = strategyNode.getStrategy().getEnumStrategyList();
 
         if (!CollectionUtils.isEmpty(enumStrategyList)) {
-            Assert.isTrue(enumStrategyList.contains(param.toString()), String.format("%s枚举值不合法", strategyNode.getNodeKey()));
+            validateResult.isTrueError(
+                    enumStrategyList.contains(param.toString()),
+                    String.format("%s参数值[%s]枚举值不合法", strategyNode.getNodeKey(),param)
+            );
         }
 
 
@@ -38,7 +41,7 @@ public class EnumValidExecutor extends AbstractValidExecutor {
     }
 
     @Override
-    public StrategyNode initStrategyNode(String strategyKey ,Class<?> type, AccessibleObject accessibleObject) {
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) {
         Strategy strategy = new Strategy();
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
