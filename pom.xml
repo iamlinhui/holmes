@@ -1,4 +1,5 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.dshamc</groupId>
     <artifactId>holmes</artifactId>
@@ -8,10 +9,14 @@
     <description>The demo module of dubbo project</description>
     <properties>
         <skip_maven_deploy>true</skip_maven_deploy>
+        <spring.boot.version>1.5.1.RELEASE</spring.boot.version>
+        <dubbo.version>2.12.0</dubbo.version>
+        <junit.version>4.12</junit.version>
+        <fastjson.version>1.2.13</fastjson.version>
+        <base.component.version>1.4.3</base.component.version>
     </properties>
     <modules>
-        <module>holmes-interface</module>
-        <module>holmes-provider</module>
+        <module>holmes-core</module>
     </modules>
 
     <dependencyManagement>
@@ -20,61 +25,118 @@
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
-                <version>2.1.5.RELEASE</version>
+                <version>${spring.boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.apache.dubbo</groupId>
-                <artifactId>dubbo-dependencies-bom</artifactId>
-                <version>2.7.3</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.dubbo</groupId>
+                <groupId>com.alibaba</groupId>
                 <artifactId>dubbo</artifactId>
-                <version>2.7.3</version>
+                <version>${dubbo.version}</version>
                 <exclusions>
                     <exclusion>
+                        <artifactId>slf4j-log4j12</artifactId>
+                        <groupId>org.slf4j</groupId>
+                    </exclusion>
+                    <exclusion>
                         <groupId>org.springframework</groupId>
-                        <artifactId>spring</artifactId>
+                        <artifactId>spring-expression</artifactId>
                     </exclusion>
                     <exclusion>
-                        <groupId>javax.servlet</groupId>
-                        <artifactId>servlet-api</artifactId>
+                        <groupId>org.apache.curator</groupId>
+                        <artifactId>curator-framework</artifactId>
                     </exclusion>
                     <exclusion>
-                        <groupId>log4j</groupId>
-                        <artifactId>log4j</artifactId>
+                        <groupId>org.apache.curator</groupId>
+                        <artifactId>curator-client</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <artifactId>httpclient</artifactId>
+                        <groupId>org.apache.httpcomponents</groupId>
+                    </exclusion>
+                    <exclusion>
+                        <artifactId>httpcore</artifactId>
+                        <groupId>org.apache.httpcomponents</groupId>
                     </exclusion>
                 </exclusions>
             </dependency>
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>fastjson</artifactId>
+                <version>${fastjson.version}</version>
+            </dependency>
+
+
+            <dependency>
+                <groupId>com.dshamc</groupId>
+                <artifactId>cia-clearing.domain</artifactId>
+                <version>0.0.2.jaxd_fix1-SNAPSHOT</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.fenqile.common</groupId>
+                        <artifactId>fenqile.redis</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.fenqile.common</groupId>
+                        <artifactId>fenqile.dao</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.fenqile.common</groupId>
+                        <artifactId>fenqile.mq</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.fenqile.common</groupId>
+                        <artifactId>fenqile.dubbo</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.fenqile.common</groupId>
+                        <artifactId>fenqile.mq.consumer</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.fenqile.common</groupId>
+                        <artifactId>fenqile.rocketmq</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.alibaba.rocketmq</groupId>
+                        <artifactId>rocketmq-client</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>com.ctrip.framework.apollo</groupId>
+                        <artifactId>apollo-client</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <artifactId>fastdfs_sdk</artifactId>
+                        <groupId>com.fenqile.fastdfs</groupId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+
+            <dependency>
+                <groupId>junit</groupId>
+                <artifactId>junit</artifactId>
+                <scope>test</scope>
+                <version>${junit.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.fenqile</groupId>
+                <artifactId>base_component_all</artifactId>
+                <version>${base.component.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
-    <dependencies>
-        <!-- Spring Boot dependencies -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
-            <version>2.1.5.RELEASE</version>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.dubbo</groupId>
-            <artifactId>dubbo-spring-boot-starter</artifactId>
-            <version>2.7.1</version>
-        </dependency>
-    </dependencies>
+
     <build>
         <plugins>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <configuration>
-                        <source>1.8</source>
-                        <target>1.8</target>
-                    </configuration>
-                </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>1.8</source>
+                    <target>1.8</target>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
