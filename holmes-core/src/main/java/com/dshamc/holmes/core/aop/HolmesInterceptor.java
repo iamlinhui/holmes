@@ -13,6 +13,7 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.core.Ordered;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
@@ -35,7 +36,7 @@ import java.util.Objects;
 @Aspect
 @Slf4j
 @Component
-public class HolmesInterceptor {
+public class HolmesInterceptor implements Ordered {
 
     @Resource
     private HolmesProperties holmesProperties;
@@ -137,4 +138,8 @@ public class HolmesInterceptor {
         return false;
     }
 
+    @Override
+    public int getOrder() {
+        return -100;
+    }
 }

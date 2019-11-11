@@ -11,13 +11,13 @@ import lombok.extern.slf4j.Slf4j;
  * @since v1.0.0
  */
 @Slf4j
-public class SpringCheck {
+public class ExpectCalcDetailCheck {
 
 
-    public static boolean check(ExpectCalcDetail expectCalcDetail , Integer type) {
+    public static boolean check(ExpectCalcDetail expectCalcDetail) {
 
 
-        log.info("这里是cusExpectRepayList的自定义校验{},{}",expectCalcDetail,type);
+        log.info("这里是expectCalcDetail的自定义校验{}",expectCalcDetail);
 
         return true;
 

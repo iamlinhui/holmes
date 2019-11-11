@@ -10,6 +10,12 @@ import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
+/**
+ *
+ * @author lynn
+ * @date 2019/11/11 22:38
+ * @since v1.0.0
+ */
 public class DomainUtil {
 
     private static final String CLASS_SUFFIX = ".class";
@@ -41,8 +47,7 @@ public class DomainUtil {
                         JarFile jarFile = null;
                         try {
                             jarFile = ((JarURLConnection) url.openConnection()).getJarFile();
-                        } catch (Exception e) {
-                            e.printStackTrace();
+                        } catch (Exception ignored) {
                         }
                         if (jarFile != null) {
                             result.addAll(getAllClassNameByJar(jarFile, packageName, showChildPackageFlag));
@@ -50,8 +55,8 @@ public class DomainUtil {
                     }
                 }
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+        } catch (IOException ignored) {
+
         }
         return result;
     }
@@ -71,39 +76,34 @@ public class DomainUtil {
         }
 
         if (file.isFile()) {
-            String path = file.getPath();
-            // 注意：这里替换文件分割符要用replace。因为replaceAll里面的参数是正则表达式,而windows环境中File.separator="\\"的,因此会有问题
-            if (path.endsWith(CLASS_SUFFIX)) {
-                path = path.replace(CLASS_SUFFIX, "");
-                // 从"/classes/"后面开始截取
-                String clazzName = path.substring(path.indexOf(CLASS_FILE_PREFIX) + CLASS_FILE_PREFIX.length()).replace(File.separator, PACKAGE_SEPARATOR);
-                if (!clazzName.contains("$")) {
-                    result.add(clazzName);
-                }
-            }
+            findClass(file, result);
             return result;
         } else {
             File[] listFiles = file.listFiles();
             if (listFiles != null && listFiles.length > 0) {
                 for (File f : listFiles) {
                     if (flag) {
-                        result.addAll(getAllClassNameByFile(f, flag));
-                    } else {
-                        if (f.isFile()) {
-                            String path = f.getPath();
-                            if (path.endsWith(CLASS_SUFFIX)) {
-                                path = path.replace(CLASS_SUFFIX, "");
-                                // 从"/classes/"后面开始截取
-                                String clazzName = path.substring(path.indexOf(CLASS_FILE_PREFIX) + CLASS_FILE_PREFIX.length()).replace(File.separator, PACKAGE_SEPARATOR);
-                                if (!clazzName.contains("$")) {
-                                    result.add(clazzName);
-                                }
-                            }
-                        }
+                        result.addAll(getAllClassNameByFile(f, true));
+                    }
+                    if (f.isFile()) {
+                        findClass(f, result);
                     }
                 }
             }
             return result;
+        }
+    }
+
+    private static void findClass(File file, List<String> result) {
+        String path = file.getPath();
+        // 注意：这里替换文件分割符要用replace。因为replaceAll里面的参数是正则表达式,而windows环境中File.separator="\\"的,因此会有问题
+        if (path.endsWith(CLASS_SUFFIX)) {
+            path = path.replace(CLASS_SUFFIX, "");
+            // 从"/classes/"后面开始截取
+            String clazzName = path.substring(path.indexOf(CLASS_FILE_PREFIX) + CLASS_FILE_PREFIX.length()).replace(File.separator, PACKAGE_SEPARATOR);
+            if (!clazzName.contains("$")) {
+                result.add(clazzName);
+            }
         }
     }
 
