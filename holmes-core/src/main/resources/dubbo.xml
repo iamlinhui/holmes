@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:dubbo="http://code.alibabatech.com/schema/dubbo" xmlns:util="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-2.5.xsd
+	http://code.alibabatech.com/schema/dubbo http://code.alibabatech.com/schema/dubbo/dubbo.xsd http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
+
+    <util:property-placeholder location="classpath:/app.properties"/>
+
+    <dubbo:application name="${application.name}" owner="${application.owner}" logger="slf4j"/>
+    <dubbo:registry address="${dubbo.registry.address}" id="dsRegistry"/>
+
+    <dubbo:monitor protocol="registry"/>
+    <dubbo:protocol name="${dubbo.protocol.name}" serialization="fastjson" port="${dubbo.protocol.port}"/>
+
+
+    <dubbo:service interface="com.dshamc.holmes.HolmesClearingService" timeout="60000" ref="holmesClearingServiceImpl" group="default" registry="dsRegistry"/>
+
+</beans>

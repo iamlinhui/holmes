@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+	<!--引入app.properties，使用其中配置的application.name，必须在app.properties中配置application.name-->
+	<property resource="app.properties" />
+	<!--日志路径配置-->
+	<property name="LOG_BACK_DIR" value="/home/product/logs/${application.name}_logs"/>
+	<property name="LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS}|%X{threadId}|%X{traceId}-%X{rpcId}|%level|%C|%M|%L|UID=%X{uid},SESSIONID=%X{sessionId},ENV=%X{env},SET=%X{set}|%.-51200msg|%X{callChain}%n"/>
+
+	<!-- logback 工程的日志配置-->
+	<appender name="INFO_ROLLING" class="ch.qos.logback.core.rolling.RollingFileAppender">
+		<file>${LOG_BACK_DIR}/info.log</file>
+		<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> <!-- rollover daily -->
+			<fileNamePattern>${LOG_BACK_DIR}/info_%d{yyyyMMddHH}.log</fileNamePattern>
+			<maxHistory>2400</maxHistory>
+			<!-- 保存最大文件数 2天的日志-->
+		</rollingPolicy>
+		<encoder>
+			<pattern>${LOG_PATTERN}</pattern>
+			<charset>UTF-8</charset>
+		</encoder>
+		<filter class="ch.qos.logback.classic.filter.ThresholdFilter"><!-- 只打印错误日志 -->
+			<level>INFO</level>
+		</filter>
+	</appender>
+
+	<appender name="ERROR_ROLLING" class="ch.qos.logback.core.rolling.RollingFileAppender">
+		<file>${LOG_BACK_DIR}/error.log</file>
+		<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> <!-- rollover daily -->
+			<fileNamePattern>${LOG_BACK_DIR}/error_%d{yyyyMMdd}.log</fileNamePattern>
+			<maxHistory>365</maxHistory>
+			<!-- 保存最大文件数-->
+		</rollingPolicy>
+		<encoder>
+			<pattern>${LOG_PATTERN}</pattern>
+			<charset>UTF-8</charset>
+		</encoder>
+		<filter class="ch.qos.logback.classic.filter.ThresholdFilter"><!-- 只打印错误日志 -->
+			<level>WARN</level>
+		</filter>
+	</appender>
+
+	<appender name="DEBUG_ROLL" class="ch.qos.logback.core.rolling.RollingFileAppender">
+		<file>${LOG_BACK_DIR}/debug.log</file>
+		<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> <!-- rollover daily -->
+			<fileNamePattern>${LOG_BACK_DIR}/debug_%d{yyyyMMddHH}.log</fileNamePattern>
+			<maxHistory>2400</maxHistory>
+			<!-- 保存最大文件数-->
+		</rollingPolicy>
+		<encoder>
+			<pattern>${LOG_PATTERN}</pattern>
+			<charset>UTF-8</charset>
+		</encoder>
+		<filter class="ch.qos.logback.classic.filter.ThresholdFilter"><!-- 只打印错误日志 -->
+			<level>DEBUG</level>
+		</filter>
+	</appender>
+	<!-- logback 工程的日志配置 END-->
+
+	<!-- 开发环境使用 打印在控制台-->
+	<appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+		<layout class="ch.qos.logback.classic.PatternLayout">
+			<param name="Pattern" value="${LOG_PATTERN}"/>
+		</layout>
+	</appender>
+
+	<logger name="org.springframework" level="DEBUG" />
+	<logger name="java.sql.Connection" level="DEBUG" />
+	<logger name="java.sql.ResultSet" level="DEBUG" />
+	<logger name="org.apache.zookeeper.ClientCnxn" level="INFO"/>
+	<logger name="org.mybatis.spring.SqlSessionUtils" level="DEBUG" />
+	<logger name="com.fenqile.redis" level="INFO" />
+	<logger name="org.quartz" level="INFO"/>
+	<logger name="com.dangdang.ddframe" level="INFO"/>
+	<!--开发环境为DEBUG等级-->
+	<root level="DEBUG">
+		<appender-ref ref="DEBUG_ROLL"/>
+		<appender-ref ref="INFO_ROLLING"/>
+		<appender-ref ref="ERROR_ROLLING"/>
+		<appender-ref ref="STDOUT"/>
+	</root>
+</configuration>
