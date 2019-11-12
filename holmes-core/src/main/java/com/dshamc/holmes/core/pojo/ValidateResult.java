@@ -1,11 +1,11 @@
 package com.dshamc.holmes.core.pojo;
 
-import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import lombok.Data;
 import org.springframework.util.CollectionUtils;
 
-import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 校验结果
@@ -20,13 +20,13 @@ public class ValidateResult {
     /**
      * 校验错误信息
      */
-    private List<String> errorList = Lists.newArrayList();
+    private Set<String> errorList = Sets.newHashSet();
 
 
     /**
      * 校验告警信息
      */
-    private List<String> alarmList = Lists.newArrayList();
+    private Set<String> alarmList = Sets.newHashSet();
 
     public static ValidateResult getInstance() {
         return new ValidateResult();

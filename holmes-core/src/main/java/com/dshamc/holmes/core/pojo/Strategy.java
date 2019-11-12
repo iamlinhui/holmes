@@ -1,10 +1,11 @@
 package com.dshamc.holmes.core.pojo;
 
 
-import com.google.common.collect.Lists;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.google.common.collect.Sets;
 import lombok.Data;
 
-import java.util.List;
+import java.util.Set;
 
 /**
  * @author lynn
@@ -12,6 +13,7 @@ import java.util.List;
  * @since v1.0.0
  */
 @Data
+@JsonInclude(value = JsonInclude.Include.NON_NULL)
 public class Strategy {
 
 
@@ -39,7 +41,7 @@ public class Strategy {
     /**
      * 枚举列表
      */
-    private List<String> enumStrategyList = Lists.newArrayList();
+    private Set<String> enumStrategyList = Sets.newHashSet();
 
     /**
      * 最小长度/最小值
@@ -66,7 +68,7 @@ public class Strategy {
     /**
      * SpEl表达式
      */
-    private List<String> spElExpressionList = Lists.newArrayList();
+    private Set<String> spElExpressionList = Sets.newHashSet();
 
 
     /**

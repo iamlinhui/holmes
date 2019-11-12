@@ -10,8 +10,8 @@ import com.google.common.collect.ImmutableMap;
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import java.lang.reflect.AccessibleObject;
-import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 执行器
@@ -86,7 +86,7 @@ public abstract class AbstractValidExecutor {
         }
 
         // 规则允许为空 && 参数值是默认值
-        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.equals(param,strategy.getDefaultValue())) {
+        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.equals(param, strategy.getDefaultValue())) {
             return true;
         }
 
@@ -111,7 +111,7 @@ public abstract class AbstractValidExecutor {
         Strategy strategy = strategyNode.getStrategy();
 
         // 校验SpEl 表达式
-        List<String> spElExpressionList = strategy.getSpElExpressionList();
+        Set<String> spElExpressionList = strategy.getSpElExpressionList();
         for (String spElExpression : spElExpressionList) {
             // eg : 校验期数的 #cusExpectRepays?.size() eq #cusExpectRepays.?[loanTerm eq #cusExpectRepays?.size()].size()
             Boolean result = SpElUtil.parse(spElExpression, ImmutableMap.of(strategyNode.getNodeKey(), param), Boolean.class);

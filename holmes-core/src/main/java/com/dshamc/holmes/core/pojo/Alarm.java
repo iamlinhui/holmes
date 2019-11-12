@@ -1,5 +1,6 @@
 package com.dshamc.holmes.core.pojo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.google.common.collect.Lists;
 import lombok.Data;
 
@@ -13,6 +14,7 @@ import java.util.List;
  * @since v1.0.0
  */
 @Data
+@JsonInclude(value = JsonInclude.Include.NON_NULL)
 public class Alarm {
 
     /**

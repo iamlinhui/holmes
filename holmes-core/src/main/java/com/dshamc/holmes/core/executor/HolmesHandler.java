@@ -9,6 +9,7 @@ import org.springframework.util.Assert;
 
 import java.lang.reflect.AccessibleObject;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 操作器
@@ -30,6 +31,9 @@ public class HolmesHandler {
 
 
     public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) throws Exception {
+        if (Objects.isNull(strategyNode)) {
+            return;
+        }
         AbstractValidExecutor abstractValidExecutor = executors.get(strategyNode.getStrategy().getValueType());
         Assert.notNull(abstractValidExecutor, String.format("获取%s类型校验器为空", strategyNode.getStrategy().getValueType()));
         abstractValidExecutor.valid(param, strategyNode, validateResult);

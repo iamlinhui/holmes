@@ -56,4 +56,18 @@ public class SpElUtil {
         }
         return spelExpressionParser.parseExpression(spEl).getValue(context, clazz);
     }
+
+    public static <T> T parse(String spEl, Method method, Map<String, Object> param, Object[] args,Class<T> clazz) {
+        String[] paraNameArr = discoverer.getParameterNames(method);
+        //上下文
+        StandardEvaluationContext context = new StandardEvaluationContext();
+        //把方法参数放入上下文中
+        for (int i = 0; i < paraNameArr.length; i++) {
+            context.setVariable(paraNameArr[i], args[i]);
+        }
+        for (Map.Entry<String, Object> entry : param.entrySet()) {
+            context.setVariable(entry.getKey(), entry.getValue());
+        }
+        return spelExpressionParser.parseExpression(spEl).getValue(context, clazz);
+    }
 }

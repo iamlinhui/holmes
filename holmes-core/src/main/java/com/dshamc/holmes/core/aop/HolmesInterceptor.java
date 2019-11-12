@@ -1,11 +1,13 @@
 package com.dshamc.holmes.core.aop;
 
+import com.dshamc.cia.commons.exception.CiaException;
 import com.dshamc.holmes.core.config.HolmesProperties;
 import com.dshamc.holmes.core.executor.HolmesHandler;
 import com.dshamc.holmes.core.pojo.Holmes;
 import com.dshamc.holmes.core.pojo.StrategyNode;
 import com.dshamc.holmes.core.pojo.ValidateResult;
 import com.dshamc.holmes.core.utils.SpElUtil;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import lombok.extern.slf4j.Slf4j;
@@ -22,9 +24,7 @@ import org.springframework.util.StopWatch;
 
 import javax.annotation.Resource;
 import java.lang.reflect.Method;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * 拦截器
@@ -55,7 +55,83 @@ public class HolmesInterceptor implements Ordered {
         ValidateResult validateResult = ValidateResult.getInstance();
         StopWatch stopWatch = new StopWatch(String.format("开始%s校验", holmes.describe()));
 
-        stopWatch.start("获取渠道规则");
+        // 入参校验
+        inValid(joinPoint, holmes, method, validateResult, stopWatch);
+
+        if (!validateResult.isValid()) {
+            throw new CiaException(validateResult.toString());
+        }
+
+        Object result = outValid(joinPoint, holmes, method, validateResult, stopWatch);
+
+        log.debug("\n{}", stopWatch.prettyPrint());
+
+        if (!validateResult.isValid()) {
+            throw new CiaException(validateResult.toString());
+        }
+        return result;
+    }
+
+    /**
+     * 出参校验
+     *
+     * @param
+     * @return
+     * @author lynn
+     * @date 2019/11/12 19:29
+     * @since v1.0.0
+     */
+    private Object outValid(ProceedingJoinPoint joinPoint, Holmes holmes, Method method, ValidateResult validateResult, StopWatch stopWatch) throws Throwable {
+
+        // 执行结果
+        Object result = joinPoint.proceed();
+
+        //出参校验
+        stopWatch.start(String.format("获取出参[%s]规则", holmes.outStrategyKey()));
+        StrategyNode resultStrategyNode = holmesProperties.getStrategyNodeTable().get(holmes.outStrategyKey());
+        stopWatch.stop();
+        Assert.notNull(resultStrategyNode, String.format("%s校验规则为空", holmes.outStrategyKey()));
+
+        if (Objects.equals(resultStrategyNode.getStrategy().getOpen(), Boolean.FALSE)) {
+            return result;
+        }
+
+        stopWatch.start("出参节点自定义校验");
+        // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.CapitalExpectRepayCheck).check(#expectCalcDetail,#result)
+        Set<String> spElExpressionList = resultStrategyNode.getStrategy().getSpElExpressionList();
+        for (String resultSpElExpression : spElExpressionList) {
+            // 注意 : 这里的result key值为约定的值
+            Boolean spElResult = SpElUtil.parse(resultSpElExpression, method, ImmutableMap.of("result", result), joinPoint.getArgs(), Boolean.class);
+            validateResult.isTrueError(spElResult, String.format("%s表达式校验失败", resultSpElExpression));
+        }
+        stopWatch.stop();
+
+
+        stopWatch.start("出参子节点校验");
+        // 子节点规则 默认一个子节点
+        List<StrategyNode> strategyNodeList = resultStrategyNode.getStrategyNodeList();
+        StrategyNode strategyNode = strategyNodeList.stream().findFirst().orElse(null);
+
+        // 校验子节点
+        validHandler.valid(result, strategyNode, validateResult);
+        stopWatch.stop();
+
+        return result;
+    }
+
+    /**
+     * 入参校验
+     *
+     * @param
+     * @return
+     * @throws
+     * @author lynn
+     * @date 2019/11/12 16:37
+     * @since v1.0.0
+     */
+    private void inValid(ProceedingJoinPoint joinPoint, Holmes holmes, Method method, ValidateResult validateResult, StopWatch stopWatch) throws Exception {
+
+        stopWatch.start(String.format("获取入参[%s]规则", holmes.inStrategyKey()));
         // 校验策略 key 注意 形参列表必须得有带渠道号的参数
         String strategyKey = holmes.inStrategyKey();
         StrategyNode rootStrategyNode = holmesProperties.getStrategyNodeTable().get(strategyKey);
@@ -64,20 +140,20 @@ public class HolmesInterceptor implements Ordered {
         Assert.notNull(rootStrategyNode, String.format("%s校验规则为空", strategyKey));
 
         if (Objects.equals(rootStrategyNode.getStrategy().getOpen(), Boolean.FALSE)) {
-            joinPoint.proceed();
+            return;
         }
 
-        stopWatch.start("节点自定义校验");
+        stopWatch.start("入参节点自定义校验");
         // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.SpringCheck).check(#expectCalcDetail,#type)
-        List<String> spElExpressionList = rootStrategyNode.getStrategy().getSpElExpressionList();
+        Set<String> spElExpressionList = rootStrategyNode.getStrategy().getSpElExpressionList();
         for (String rootSpElExpression : spElExpressionList) {
             Boolean result = SpElUtil.parse(rootSpElExpression, method, joinPoint.getArgs(), Boolean.class);
-            Assert.isTrue(result, String.format("%s表达式校验失败", rootSpElExpression));
+            validateResult.isTrueError(result, String.format("%s表达式校验失败", rootSpElExpression));
         }
         stopWatch.stop();
 
 
-        stopWatch.start("子节点校验");
+        stopWatch.start("入参子节点校验");
         // 子节点规则
         List<StrategyNode> strategyNodeList = rootStrategyNode.getStrategyNodeList();
         Map<String, StrategyNode> stringStrategyNodeMap = Maps.uniqueIndex(strategyNodeList, StrategyNode::getNodeKey);
@@ -94,14 +170,6 @@ public class HolmesInterceptor implements Ordered {
             validHandler.valid(obj, strategyNode, validateResult);
         }
         stopWatch.stop();
-
-        log.info("\n{}", stopWatch.prettyPrint());
-
-        if (validateResult.isValid()) {
-            return joinPoint.proceed();
-        }
-
-        return validateResult;
     }
 
     private List<Object> getArguments(Object[] arguments) {

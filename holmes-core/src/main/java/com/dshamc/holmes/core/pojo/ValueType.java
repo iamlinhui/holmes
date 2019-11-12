@@ -2,7 +2,7 @@ package com.dshamc.holmes.core.pojo;
 
 import com.dshamc.cia.clearing.domain.ExpectCalcDetail;
 import com.dshamc.holmes.core.utils.DomainUtil;
-import com.google.common.collect.Lists;
+import com.google.common.collect.Sets;
 import lombok.Getter;
 
 import java.math.BigDecimal;
@@ -39,10 +39,10 @@ public enum ValueType {
 
     DOMAIN(DomainUtil.getClazzName(ExpectCalcDetail.class.getPackage().getName(), Boolean.TRUE));
 
-    private List<String> clazzList;
+    private Set<String> clazzList;
 
     ValueType(Class... clazzArr) {
-        clazzList = Lists.newArrayList();
+        clazzList = Sets.newHashSet();
         for (Class clazz : clazzArr) {
             clazzList.add(clazz.getName());
         }
@@ -50,19 +50,19 @@ public enum ValueType {
     }
 
     ValueType() {
-        clazzList = Lists.newArrayList();
+        clazzList = Sets.newHashSet();
     }
 
     ValueType(String... clazzStr) {
-        clazzList = Lists.newArrayList(clazzStr);
+        clazzList = Sets.newHashSet(clazzStr);
     }
 
     ValueType(List<String> clazzStrList) {
-        clazzList = Lists.newArrayList(clazzStrList);
+        clazzList = Sets.newHashSet(clazzStrList);
     }
 
 
-    private static List<String> allClazzNameList = Lists.newArrayList();
+    private static Set<String> allClazzNameList = Sets.newHashSet();
 
     static {
         for (ValueType valueType : ValueType.values()) {
