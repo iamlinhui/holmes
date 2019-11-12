@@ -85,6 +85,11 @@ public abstract class AbstractValidExecutor {
             return true;
         }
 
+        // 规则允许为空 && 参数值是默认值
+        if (Objects.equals(Boolean.TRUE, strategy.getAllowNull()) && Objects.equals(param,strategy.getDefaultValue())) {
+            return true;
+        }
+
         validateResult.notNullError(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
 
         return false;

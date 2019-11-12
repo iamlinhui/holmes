@@ -1,4 +1,4 @@
-package com.dshamc.holmes.core;
+package com.dshamc.holmes.core.config;
 
 import org.springframework.context.annotation.ComponentScan;
 
@@ -9,6 +9,6 @@ import org.springframework.context.annotation.ComponentScan;
  * @since v1.0.0
  */
 @ComponentScan(basePackages = "{com.dshamc.holmes.core}")
-public class HolmesProviderBootstrap {
+public class HolmesConfiguration {
 
 }
