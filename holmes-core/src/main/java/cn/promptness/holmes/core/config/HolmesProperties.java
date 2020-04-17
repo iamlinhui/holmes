@@ -12,6 +12,7 @@ import com.ctrip.framework.apollo.spring.annotation.ApolloConfigChangeListener;
 import com.google.common.collect.Maps;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
@@ -34,10 +35,13 @@ public class HolmesProperties {
 
     @PostConstruct
     public void init() {
+        if (holmesConfig == null) {
+            return;
+        }
         for (String propertyName : holmesConfig.getPropertyNames()) {
             strategyNodeTable.put(propertyName, JSON.parseObject(holmesConfig.getProperty(propertyName, "{}"), StrategyNode.class));
         }
-        log.info("HolmesProperties初始化规则完成！！！");
+        log.info("HolmesProperties从配置中心加载配置，初始化规则完成！！！");
     }
 
     /**
@@ -70,8 +74,7 @@ public class HolmesProperties {
      * @since v1.0.0
      */
     public String[] getUserArray() {
-        String[] defaultUserArray = new String[]{"raisewang", "brainliao", "lynnlin", "youngli"};
-        return ConfigService.getAppConfig().getArrayProperty("holmes.user.list", ",", defaultUserArray);
+        return ConfigService.getAppConfig().getArrayProperty("holmes.user.list", ",", new String[]{});
     }
 
     @ApolloConfigChangeListener(value = {"holmes"})
@@ -96,6 +99,6 @@ public class HolmesProperties {
     }
 
     public String getMqTopic() {
-        return ConfigService.getAppConfig().getProperty("holmes.message.topic", "CIA_CLEARING_HOLMES_TOPIC");
+        return ConfigService.getAppConfig().getProperty("holmes.message.topic", StringUtils.EMPTY);
     }
 }

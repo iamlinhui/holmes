@@ -2,6 +2,7 @@ package cn.promptness.holmes.core.config;
 
 import cn.promptness.holmes.core.pojo.ValueType;
 import cn.promptness.holmes.core.utils.DomainUtil;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
@@ -12,6 +13,7 @@ import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.util.StringUtils;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 
 
@@ -25,6 +27,7 @@ import java.util.Objects;
 public class HolmesImportRegistrar implements ImportBeanDefinitionRegistrar {
 
     private static final String BASE_PACKAGES = "basePackages";
+    private static final String RESOURCES = "resources";
 
     @Override
     public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata, BeanDefinitionRegistry registry) {
@@ -38,11 +41,10 @@ public class HolmesImportRegistrar implements ImportBeanDefinitionRegistrar {
             }
         }
         ValueType.DOMAIN.getClazzList().addAll(classNameSets);
-
-        registerBeanDefinitionIfNotExists(registry, HolmesConfiguration.class.getName(), HolmesConfiguration.class);
+        registerBeanDefinitionIfNotExists(registry, HolmesConfiguration.class.getName(), HolmesConfiguration.class, ImmutableMap.of(RESOURCES, annotationAttributes.getStringArray(RESOURCES)));
     }
 
-    private void registerBeanDefinitionIfNotExists(BeanDefinitionRegistry registry, String beanName, Class<?> beanClass) {
+    private void registerBeanDefinitionIfNotExists(BeanDefinitionRegistry registry, String beanName, Class<?> beanClass, Map<String, Object> extraPropertyValues) {
         if (registry.containsBeanDefinition(beanName)) {
             return;
         }
@@ -57,6 +59,13 @@ public class HolmesImportRegistrar implements ImportBeanDefinitionRegistrar {
         }
 
         BeanDefinition beanDefinition = BeanDefinitionBuilder.genericBeanDefinition(beanClass).getBeanDefinition();
+
+
+        if (extraPropertyValues != null) {
+            for (Map.Entry<String, Object> entry : extraPropertyValues.entrySet()) {
+                beanDefinition.getPropertyValues().add(entry.getKey(), entry.getValue());
+            }
+        }
 
         registry.registerBeanDefinition(beanName, beanDefinition);
     }

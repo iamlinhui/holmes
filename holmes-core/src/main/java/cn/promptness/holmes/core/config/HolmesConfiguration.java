@@ -1,7 +1,22 @@
 package cn.promptness.holmes.core.config;
 
+import cn.promptness.holmes.core.pojo.StrategyNode;
+import com.alibaba.fastjson.JSON;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationListener;
+import org.springframework.context.ResourceLoaderAware;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
+
+import java.util.Map;
+import java.util.Properties;
 
 /**
  * HolmesConfiguration
@@ -12,6 +27,45 @@ import org.springframework.context.annotation.Configuration;
  */
 @ComponentScan(basePackages = "cn.promptness.holmes.core")
 @Configuration
-public class HolmesConfiguration {
+@Slf4j
+public class HolmesConfiguration implements ApplicationListener<ApplicationReadyEvent>, ResourceLoaderAware {
 
+    private ResourceLoader resourceLoader;
+
+    @Autowired
+    private HolmesProperties holmesProperties;
+
+    @Getter @Setter
+    private String[] resources = {"classpath:/holmes.properties"};
+
+    @SneakyThrows
+    @Override
+    public void onApplicationEvent(ApplicationReadyEvent event) {
+
+        boolean empty = holmesProperties.getStrategyNodeTable().isEmpty();
+
+        if (resources == null || resources.length == 0) {
+            return;
+        }
+
+        for (String resource : resources) {
+            Resource resourceIs = resourceLoader.getResource(resource);
+            boolean exists = resourceIs.exists();
+            if (exists && empty) {
+                Properties properties = new Properties();
+                properties.load(resourceIs.getInputStream());
+
+                Map<String, StrategyNode> strategyNodeTable = holmesProperties.getStrategyNodeTable();
+                for (Map.Entry<Object, Object> entry : properties.entrySet()) {
+                    strategyNodeTable.put(entry.getKey().toString(), JSON.parseObject(entry.getValue().toString(), StrategyNode.class));
+                }
+            }
+        }
+        log.info("HolmesProperties从本地文件加载配置，初始化规则完成！！！");
+    }
+
+    @Override
+    public void setResourceLoader(ResourceLoader resourceLoader) {
+        this.resourceLoader = resourceLoader;
+    }
 }

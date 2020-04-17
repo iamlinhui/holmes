@@ -27,15 +27,9 @@ public class MessageCarrier extends ApplicationEvent {
         super(StringUtils.EMPTY);
     }
 
-    /**
-     * 渠道号
-     */
-    private Integer loanChannelId;
+    private String strategyKey;
 
-    /**
-     * 资产号
-     */
-    private String assetId;
+    private String uniqueKey;
 
     /**
      * 请求参数
@@ -88,8 +82,8 @@ public class MessageCarrier extends ApplicationEvent {
             stringBuilder.append("参数校验告警结果:");
             stringBuilder.append(JSON.toJSONString(alarmList));
         }
-        return stringBuilder.append(" LoanChannelId:").append(getLoanChannelId())
-                .append(" AssetId:").append(getAssetId()).toString();
+        return stringBuilder.append(" strategyKey:").append(getStrategyKey())
+                .append(" UniqueKey:").append(getUniqueKey()).toString();
     }
 
 }

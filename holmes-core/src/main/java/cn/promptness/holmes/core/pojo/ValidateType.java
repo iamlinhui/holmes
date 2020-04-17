@@ -1,6 +1,6 @@
 package cn.promptness.holmes.core.pojo;
 
-import com.dshamc.cia.commons.exception.CiaException;
+import cn.promptness.holmes.core.exception.HolmesException;
 import lombok.Getter;
 
 /**
@@ -34,6 +34,6 @@ public enum ValidateType {
                 return value;
             }
         }
-        throw new CiaException();
+        throw new HolmesException();
     }
 }

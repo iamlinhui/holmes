@@ -1,12 +1,12 @@
 package cn.promptness.holmes.core.aop;
 
 import cn.promptness.holmes.core.config.HolmesProperties;
+import cn.promptness.holmes.core.exception.HolmesException;
 import cn.promptness.holmes.core.executor.HolmesHandler;
 import cn.promptness.holmes.core.pojo.*;
 import cn.promptness.holmes.core.utils.SpElUtil;
 import cn.promptness.holmes.core.utils.StrategyNodeUtil;
 import com.alibaba.fastjson.JSON;
-import com.dshamc.cia.commons.exception.CiaException;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import lombok.extern.slf4j.Slf4j;
@@ -111,7 +111,7 @@ public class HolmesInterceptor implements Ordered {
         this.publishMessage(joinPoint, validateResult, result, holmes, ValidateType.OUT_VALIDATE);
 
         if (!validateResult.isValid() && !holmesProperties.isHolmesAlarm()) {
-            throw new CiaException("{0}出参合法校验不通过:[{1}]", holmes.describe(), validateResult.toString());
+            throw new HolmesException("{0}出参合法校验不通过:[{1}]", holmes.describe(), validateResult.toString());
         }
     }
 
@@ -134,7 +134,7 @@ public class HolmesInterceptor implements Ordered {
             if (holmesProperties.printLog()) {
                 log.info("\n{}", stopWatch.prettyPrint());
             }
-            throw new CiaException("{0}入参校验不通过:[{1}]", holmes.describe(), validateResult.toString());
+            throw new HolmesException("{0}入参校验不通过:[{1}]", holmes.describe(), validateResult.toString());
         }
 
         // 清空告警集合 为了区别是入参告警还是结果告警
@@ -167,6 +167,8 @@ public class HolmesInterceptor implements Ordered {
         if (Objects.equals(resultStrategyNode.getStrategy().getOpen(), Boolean.FALSE)) {
             return result;
         }
+
+        validateResult.setStrategyKey(resultStrategyNode.getNodeKey());
 
         stopWatch.start("出参节点自定义校验");
         // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.CapitalExpectRepayCheck).check(#expectCalcDetail,#result)
@@ -218,6 +220,7 @@ public class HolmesInterceptor implements Ordered {
         if (Objects.equals(rootStrategyNode.getStrategy().getOpen(), Boolean.FALSE)) {
             return;
         }
+        validateResult.setStrategyKey(rootStrategyNode.getNodeKey());
 
         stopWatch.start("入参节点自定义校验");
         // 节点自定义校验 一般做跨对象之间的组合校验 使用自定义的组合校验 SpEl eg:T(com.dshamc.holmes.provider.check.SpringCheck).check(#expectCalcDetail,#type)
@@ -305,13 +308,10 @@ public class HolmesInterceptor implements Ordered {
      */
     private void publishMessage(ProceedingJoinPoint joinPoint, ValidateResult validateResult, Object result, Holmes holmes, ValidateType validateType) {
 
-        String loanChannelId = validateResult.getUniqueValue().split("-")[0];
-        String assertId = validateResult.getUniqueValue().split("-")[1];
-
         MessageCarrier messageCarrier = new MessageCarrier();
-        messageCarrier.setLoanChannelId("null".equals(loanChannelId) ? null : Integer.valueOf(loanChannelId));
-        messageCarrier.setAssetId(assertId);
-        messageCarrier.setRequest(JSON.toJSONString(joinPoint.getArgs()));
+        messageCarrier.setStrategyKey("null".equals(validateResult.getStrategyKey()) ? null : validateResult.getStrategyKey());
+        messageCarrier.setUniqueKey("null".equals(validateResult.getUniqueValue()) ? null : validateResult.getUniqueValue());
+        messageCarrier.setRequest(result != null ? JSON.toJSONString(joinPoint.getArgs()) : null);
         messageCarrier.setResponse(result != null ? JSON.toJSONString(result) : null);
         messageCarrier.getExceptionList().addAll(validateResult.getErrorList());
         messageCarrier.getAlarmList().addAll(validateResult.getAlarmList());

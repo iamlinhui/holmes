@@ -91,6 +91,9 @@ public class ValidateResult {
      */
     private String uniqueValue;
 
+
+    private String strategyKey;
+
     @Override
     public String toString() {
         StringBuilder stringBuilder = new StringBuilder();
