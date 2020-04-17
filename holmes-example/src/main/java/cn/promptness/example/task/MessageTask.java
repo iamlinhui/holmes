@@ -33,16 +33,16 @@ public class MessageTask {
     public void sendMessage(MessageCarrier messageCarrier) {
 
 
-        Config appConfig = ConfigService.getAppConfig();
-        if (isIgnore(messageCarrier, appConfig)) {
-            return;
-        }
+//        Config appConfig = ConfigService.getAppConfig();
+//        if (isIgnore(messageCarrier, appConfig)) {
+//            return;
+//        }
 
         ValidateType validateType = ValidateType.getInstance(messageCarrier.getType());
 
         // 校验类型 1:入参 2:出参
         String title = String.format("%s%s", messageCarrier.getService(), validateType.getDesc());
-        String content = String.format("param:%s,response:%s,report:%s", JSON.toJSONString(messageCarrier.getRequest()), JSON.toJSONString(messageCarrier.getResponse()), messageCarrier.toString());
+        String content = String.format("param:%s,response:%s,report:%s", messageCarrier.getRequest(), messageCarrier.getResponse(), messageCarrier.toString());
         log.warn("{}{}", title, content);
 
 

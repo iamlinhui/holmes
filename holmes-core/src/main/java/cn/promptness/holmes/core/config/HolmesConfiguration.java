@@ -44,14 +44,14 @@ public class HolmesConfiguration implements ApplicationListener<ApplicationReady
 
         boolean empty = holmesProperties.getStrategyNodeTable().isEmpty();
 
-        if (resources == null || resources.length == 0) {
+        if (resources == null || resources.length == 0 || !empty) {
             return;
         }
 
         for (String resource : resources) {
             Resource resourceIs = resourceLoader.getResource(resource);
             boolean exists = resourceIs.exists();
-            if (exists && empty) {
+            if (exists) {
                 Properties properties = new Properties();
                 properties.load(resourceIs.getInputStream());
 
