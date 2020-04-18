@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.ResourceLoaderAware;
@@ -32,11 +31,14 @@ public class HolmesConfiguration implements ApplicationListener<ApplicationReady
 
     private ResourceLoader resourceLoader;
 
-    @Autowired
-    private HolmesProperties holmesProperties;
+    private final HolmesProperties holmesProperties;
 
     @Getter @Setter
     private String[] resources = {"classpath:/holmes.properties"};
+
+    public HolmesConfiguration(HolmesProperties holmesProperties) {
+        this.holmesProperties = holmesProperties;
+    }
 
     @SneakyThrows
     @Override
