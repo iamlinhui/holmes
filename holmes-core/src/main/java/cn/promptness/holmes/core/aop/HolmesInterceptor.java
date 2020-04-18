@@ -308,6 +308,9 @@ public class HolmesInterceptor implements Ordered {
      */
     private void publishMessage(ProceedingJoinPoint joinPoint, ValidateResult validateResult, Object result, Holmes holmes, ValidateType validateType) {
 
+        if (!validateResult.isAlarm() && validateResult.isValid()) {
+            return;
+        }
         MessageCarrier messageCarrier = new MessageCarrier();
         messageCarrier.setStrategyKey("null".equals(validateResult.getStrategyKey()) ? null : validateResult.getStrategyKey());
         messageCarrier.setUniqueKey("null".equals(validateResult.getUniqueValue()) ? null : validateResult.getUniqueValue());
