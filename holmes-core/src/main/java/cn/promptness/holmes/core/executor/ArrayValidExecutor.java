@@ -85,8 +85,12 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
             clazz = (Class<?>) pt.getActualTypeArguments()[0];
         } else {
             Type genericParameterType = ((Method) accessibleObject).getGenericParameterTypes()[0];
-            Type actualTypeArgument = ((ParameterizedType) genericParameterType).getActualTypeArguments()[0];
-            clazz = (Class<?>) actualTypeArgument;
+            if (genericParameterType instanceof ParameterizedType) {
+                Type actualTypeArgument = ((ParameterizedType) genericParameterType).getActualTypeArguments()[0];
+                clazz = (Class<?>) actualTypeArgument;
+            } else {
+                clazz = (Class<?>) genericParameterType;
+            }
         }
 
 

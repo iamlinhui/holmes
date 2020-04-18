@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
@@ -40,7 +39,7 @@ public class HolmesProperties {
     private Boolean isConfigApollo = Boolean.FALSE;
 
     @ConditionalOnBean(PropertySourcesProcessor.class)
-    @Configuration
+    @Component
     @Data
     class ApolloHolmesLoad {
 
@@ -95,6 +94,7 @@ public class HolmesProperties {
      */
     @Value("${holmes.alarm.switch:true}")
     private boolean alarmSwitch;
+
     public boolean isHolmesAlarm() {
         if (getIsConfigApollo()) {
             return ConfigService.getAppConfig().getBooleanProperty("holmes.alarm.switch", true);
@@ -105,6 +105,7 @@ public class HolmesProperties {
 
     @Value("${holmes.print.switch:false}")
     private boolean printSwitch;
+
     public boolean printLog() {
         if (getIsConfigApollo()) {
             return ConfigService.getAppConfig().getBooleanProperty("holmes.print.switch", false);
@@ -122,6 +123,7 @@ public class HolmesProperties {
      */
     @Value("${holmes.user.list:}")
     private String[] userArray;
+
     public String[] getUserArray() {
         if (getIsConfigApollo()) {
             return ConfigService.getAppConfig().getArrayProperty("holmes.user.list", ",", new String[]{});
@@ -132,6 +134,7 @@ public class HolmesProperties {
 
     @Value("${holmes.message.topic:}")
     private String messageTopic;
+
     public String getMqTopic() {
         if (getIsConfigApollo()) {
             return ConfigService.getAppConfig().getProperty("holmes.message.topic", StringUtils.EMPTY);

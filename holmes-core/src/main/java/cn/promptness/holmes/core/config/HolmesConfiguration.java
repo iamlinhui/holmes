@@ -33,8 +33,11 @@ public class HolmesConfiguration implements ApplicationListener<ApplicationReady
 
     private final HolmesProperties holmesProperties;
 
+    /**
+     * eg:classpath:/holmes.properties
+     */
     @Getter @Setter
-    private String[] resources = {"classpath:/holmes.properties"};
+    private String[] resources;
 
     public HolmesConfiguration(HolmesProperties holmesProperties) {
         this.holmesProperties = holmesProperties;
