@@ -3,7 +3,6 @@ package cn.promptness.holmes.core.config;
 import cn.promptness.holmes.core.pojo.StrategyNode;
 import com.alibaba.fastjson.JSON;
 import com.ctrip.framework.apollo.Config;
-import com.ctrip.framework.apollo.ConfigService;
 import com.ctrip.framework.apollo.enums.PropertyChangeType;
 import com.ctrip.framework.apollo.model.ConfigChange;
 import com.ctrip.framework.apollo.model.ConfigChangeEvent;
@@ -13,7 +12,6 @@ import com.ctrip.framework.apollo.spring.config.PropertySourcesProcessor;
 import com.google.common.collect.Maps;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
@@ -36,8 +34,6 @@ public class HolmesProperties {
 
     private Map<String, StrategyNode> strategyNodeTable = Maps.newConcurrentMap();
 
-    private Boolean isConfigApollo = Boolean.FALSE;
-
     @ConditionalOnBean(PropertySourcesProcessor.class)
     @Component
     @Data
@@ -45,8 +41,7 @@ public class HolmesProperties {
 
         @PostConstruct
         public void init() {
-            isConfigApollo = Boolean.TRUE;
-            if (holmesConfig == null) {
+            if (holmesConfig == null || holmesConfig.getPropertyNames().isEmpty()) {
                 return;
             }
             for (String propertyName : holmesConfig.getPropertyNames()) {
@@ -93,26 +88,11 @@ public class HolmesProperties {
      * @since v1.0.0
      */
     @Value("${holmes.alarm.switch:true}")
-    private boolean alarmSwitch;
-
-    public boolean isHolmesAlarm() {
-        if (getIsConfigApollo()) {
-            return ConfigService.getAppConfig().getBooleanProperty("holmes.alarm.switch", true);
-        } else {
-            return alarmSwitch;
-        }
-    }
+    private boolean isHolmesAlarm;
 
     @Value("${holmes.print.switch:false}")
     private boolean printSwitch;
 
-    public boolean printLog() {
-        if (getIsConfigApollo()) {
-            return ConfigService.getAppConfig().getBooleanProperty("holmes.print.switch", false);
-        } else {
-            return printSwitch;
-        }
-    }
 
     /**
      * 接收微信告警的人员名单
@@ -124,22 +104,7 @@ public class HolmesProperties {
     @Value("${holmes.user.list:}")
     private String[] userArray;
 
-    public String[] getUserArray() {
-        if (getIsConfigApollo()) {
-            return ConfigService.getAppConfig().getArrayProperty("holmes.user.list", ",", new String[]{});
-        } else {
-            return userArray;
-        }
-    }
-
     @Value("${holmes.message.topic:}")
     private String messageTopic;
 
-    public String getMqTopic() {
-        if (getIsConfigApollo()) {
-            return ConfigService.getAppConfig().getProperty("holmes.message.topic", StringUtils.EMPTY);
-        } else {
-            return messageTopic;
-        }
-    }
 }
