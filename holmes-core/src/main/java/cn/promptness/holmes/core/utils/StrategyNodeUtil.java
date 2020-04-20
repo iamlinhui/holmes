@@ -59,7 +59,7 @@ public class StrategyNodeUtil {
 
             if (isPublic && holmes != null) {
 
-                StrategyNode inStrategyRootNode = getStrategyNode(holmes.inStrategyKey().replace("'", ""));
+                StrategyNode inStrategyRootNode = getStrategyNode(holmes.inDefaultStrategyKey().replace("'", ""));
 
                 //Parameter[] parameters = declaredMethod.getParameters(); jdk1.8  parameters[i].getType()
                 Class<?>[] parameterTypes = declaredMethod.getParameterTypes();
@@ -73,8 +73,8 @@ public class StrategyNodeUtil {
                 strategyList.add(inStrategyRootNode);
 
                 Class<?> returnType = declaredMethod.getReturnType();
-                StrategyNode outStrategyRootNode = getStrategyNode(holmes.outStrategyKey().replace("'", ""));
-                StrategyNode strategyNodeParameter = validHandler.initStrategyNode(holmes.outStrategyKey().replace("'", ""), returnType, declaredMethod);
+                StrategyNode outStrategyRootNode = getStrategyNode(holmes.outDefaultStrategyKey().replace("'", ""));
+                StrategyNode strategyNodeParameter = validHandler.initStrategyNode(holmes.outDefaultStrategyKey().replace("'", ""), returnType, declaredMethod);
                 outStrategyRootNode.getStrategyNodeList().add(strategyNodeParameter);
                 strategyList.add(outStrategyRootNode);
             }
