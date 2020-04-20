@@ -85,7 +85,7 @@ public class HolmesInterceptor implements Ordered {
         // 出参校验
         Object result = this.outValid(joinPoint, holmes, method, validateResult, stopWatch);
 
-        if (holmesProperties.printLog()) {
+        if (holmesProperties.isPrintSwitch()) {
             log.info("\n{}", stopWatch.prettyPrint());
         }
 
@@ -110,7 +110,7 @@ public class HolmesInterceptor implements Ordered {
 
         this.publishMessage(joinPoint, validateResult, result, holmes, ValidateType.OUT_VALIDATE);
 
-        if (!validateResult.isValid() && !holmesProperties.isHolmesAlarm()) {
+        if (!validateResult.isValid() && !holmesProperties.isAlarmSwitch()) {
             throw new HolmesException("{0}出参合法校验不通过:[{1}]", holmes.describe(), validateResult.toString());
         }
     }
@@ -130,8 +130,8 @@ public class HolmesInterceptor implements Ordered {
 
         this.publishMessage(joinPoint, validateResult, null, holmes, ValidateType.IN_VALIDATE);
 
-        if (!validateResult.isValid() && !holmesProperties.isHolmesAlarm()) {
-            if (holmesProperties.printLog()) {
+        if (!validateResult.isValid() && !holmesProperties.isAlarmSwitch()) {
+            if (holmesProperties.isPrintSwitch()) {
                 log.info("\n{}", stopWatch.prettyPrint());
             }
             throw new HolmesException("{0}入参校验不通过:[{1}]", holmes.describe(), validateResult.toString());
@@ -321,7 +321,7 @@ public class HolmesInterceptor implements Ordered {
         messageCarrier.setService(holmes.describe());
         messageCarrier.setType(validateType.getCode());
         messageCarrier.setUserArray(holmesProperties.getUserArray());
-        messageCarrier.setMqTopic(holmesProperties.getMqTopic());
+        messageCarrier.setMqTopic(holmesProperties.getMessageTopic());
         eventPublisher.publishEvent(messageCarrier);
     }
 

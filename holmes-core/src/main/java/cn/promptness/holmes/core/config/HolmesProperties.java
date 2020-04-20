@@ -88,7 +88,7 @@ public class HolmesProperties {
      * @since v1.0.0
      */
     @Value("${holmes.alarm.switch:true}")
-    private boolean isHolmesAlarm;
+    private boolean alarmSwitch;
 
     @Value("${holmes.print.switch:false}")
     private boolean printSwitch;
