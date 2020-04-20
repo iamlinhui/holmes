@@ -21,4 +21,4 @@
        - eg:`#param.firstRepayDate > #param.paymentTime`
        
     3. root节点自定义校验时,自定义校验的方法名的形参列表命名得和切面的方法中形参列表命名一致,其中返回值统一为"result"
-        - eg:`T(com.dshamc.holmes.core.check.CapitalExpectRepayCheck).check(#expectCalcDetail,#result,#validateResult)`
+        - eg:`T(cn.promptness.holmes.core.check.BookCheck).check(#bookDetail,#result,#validateResult)`
