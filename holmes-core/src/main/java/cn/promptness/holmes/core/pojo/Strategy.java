@@ -2,25 +2,18 @@ package cn.promptness.holmes.core.pojo;
 
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.google.common.collect.Sets;
 import lombok.Data;
-
-import java.util.Set;
+import lombok.EqualsAndHashCode;
 
 /**
  * @author lynn
  * @date 2019/11/5 14:57
  * @since v1.0.0
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @JsonInclude(value = JsonInclude.Include.NON_NULL)
-public class Strategy {
-
-
-    /**
-     * 当前策略是否开启
-     */
-    private Boolean open;
+public class Strategy extends Alarm {
 
     /**
      * 值类型
@@ -36,39 +29,6 @@ public class Strategy {
      * 默认值
      */
     private Object defaultValue;
-
-
-    /**
-     * 枚举列表
-     */
-    private Set<String> enumStrategyList = Sets.newHashSet();
-
-    /**
-     * 最小长度/最小值
-     */
-    private Long minLength;
-
-    /**
-     * 最大长度/最大值
-     */
-    private Long maxLength;
-
-    /**
-     * 正则表达式
-     */
-    private String pattern;
-
-
-    /**
-     * 是否允许为空
-     */
-    private Boolean allowNull;
-
-
-    /**
-     * SpEl表达式
-     */
-    private Set<String> spElExpressionList = Sets.newHashSet();
 
 
     /**
