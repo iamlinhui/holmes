@@ -314,7 +314,7 @@ public class HolmesInterceptor implements Ordered {
         MessageCarrier messageCarrier = new MessageCarrier();
         messageCarrier.setStrategyKey("null".equals(validateResult.getStrategyKey()) ? null : validateResult.getStrategyKey());
         messageCarrier.setUniqueKey("null".equals(validateResult.getUniqueValue()) ? null : validateResult.getUniqueValue());
-        messageCarrier.setRequest(result != null ? JSON.toJSONString(joinPoint.getArgs()) : null);
+        messageCarrier.setRequest(joinPoint.getArgs() != null ? JSON.toJSONString(joinPoint.getArgs()) : null);
         messageCarrier.setResponse(result != null ? JSON.toJSONString(result) : null);
         messageCarrier.getExceptionList().addAll(validateResult.getErrorList());
         messageCarrier.getAlarmList().addAll(validateResult.getAlarmList());
