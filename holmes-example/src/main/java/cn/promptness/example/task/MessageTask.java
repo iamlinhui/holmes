@@ -67,17 +67,16 @@ public class MessageTask {
         }
 
         // {"1090":["repayFee参数值[-100]最小值范围告警！","repayFee参数值[-200]最小值范围告警！"]}  仅存在就过滤
-        Map<String, Set<String>> ignoreMessageMap = JSON.parseObject(ignoreMessageMapStr, new TypeReference<Map<String, Set<String>>>() {
-        }.getType());
+        Map<String, Set<String>> ignoreMessageMap = JSON.parseObject(ignoreMessageMapStr, new TypeReference<Map<String, Set<String>>>() {}.getType());
 
         // 过滤需要发送告警的消息
-        String uniqueKey = messageCarrier.getUniqueKey();
+        String strategyKey = messageCarrier.getStrategyKey();
 
-        if (!ignoreMessageMap.containsKey(uniqueKey)) {
+        if (!ignoreMessageMap.containsKey(strategyKey)) {
             return false;
         }
-        Set<String> differenceAlarm = Sets.difference(messageCarrier.getAlarmList(), ignoreMessageMap.get(uniqueKey));
-        Set<String> differenceException = Sets.difference(messageCarrier.getExceptionList(), ignoreMessageMap.get(uniqueKey));
+        Set<String> differenceAlarm = Sets.difference(messageCarrier.getAlarmList(), ignoreMessageMap.get(strategyKey));
+        Set<String> differenceException = Sets.difference(messageCarrier.getExceptionList(), ignoreMessageMap.get(strategyKey));
         return differenceAlarm.isEmpty() && differenceException.isEmpty();
     }
 
