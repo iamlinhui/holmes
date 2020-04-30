@@ -3,6 +3,7 @@ package cn.promptness.example;
 import cn.promptness.example.domain.Book;
 import cn.promptness.example.service.BookService;
 import cn.promptness.holmes.core.config.EnableHolmes;
+import com.ctrip.framework.apollo.spring.annotation.EnableApolloConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
