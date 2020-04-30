@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.context.ResourceLoaderAware;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 
@@ -24,6 +25,7 @@ import java.util.Properties;
  * @date 2020/4/17 20:04
  * @since v1.0.0
  */
+@EnableAspectJAutoProxy(proxyTargetClass = true)
 @ComponentScan(basePackages = "cn.promptness.holmes.core")
 @Configuration
 @Slf4j
