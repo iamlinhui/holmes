@@ -24,5 +24,5 @@ public @interface EnableHolmes {
     /**
      * 本地配置文件路径
      */
-    String[] resources() default {};
+    String[] resources() default {"classpath:/holmes.properties"};
 }

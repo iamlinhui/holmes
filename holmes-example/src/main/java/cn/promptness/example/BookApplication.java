@@ -15,7 +15,7 @@ import javax.annotation.Resource;
 
 @SpringBootApplication
 //@EnableApolloConfig(value = {"application", "holmes"})
-@EnableHolmes(basePackages = {"cn.promptness.example.domain"}, resources = {"classpath:/holmes.properties"})
+@EnableHolmes(basePackages = {"cn.promptness.example.domain"})
 @RestController
 @EnableAsync
 public class BookApplication {
