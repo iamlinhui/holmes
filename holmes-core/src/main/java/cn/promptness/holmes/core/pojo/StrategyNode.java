@@ -21,6 +21,6 @@ public class StrategyNode {
 
     private Strategy strategy;
 
-    List<StrategyNode> strategyNodeList = Lists.newArrayList();
+    private List<StrategyNode> strategyNodeList = Lists.newArrayList();
 
 }

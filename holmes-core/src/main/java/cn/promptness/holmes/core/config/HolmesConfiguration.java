@@ -15,6 +15,7 @@ import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 
+import java.io.InputStream;
 import java.util.Map;
 import java.util.Properties;
 
@@ -60,7 +61,9 @@ public class HolmesConfiguration implements ApplicationListener<ApplicationReady
             boolean exists = resourceIs.exists();
             if (exists) {
                 Properties properties = new Properties();
-                properties.load(resourceIs.getInputStream());
+                try (InputStream inputStream = resourceIs.getInputStream()) {
+                    properties.load(inputStream);
+                }
 
                 Map<String, StrategyNode> strategyNodeTable = holmesProperties.getStrategyNodeTable();
                 for (Map.Entry<Object, Object> entry : properties.entrySet()) {

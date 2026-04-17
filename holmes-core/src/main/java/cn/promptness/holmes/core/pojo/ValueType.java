@@ -8,72 +8,46 @@ import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * 值类型枚举
+ *
+ * @author lynn
+ * @since v1.0.0
+ */
 @Getter
 public enum ValueType {
 
-
-    /**
-     *
-     */
     INTEGER(Integer.class, int.class),
-
     LONG(Long.class, long.class),
-
     DOUBLE(Double.class, double.class),
-
     STRING(String.class),
-
     BIG_DECIMAL(BigDecimal.class),
-
     DATE(Date.class),
-
     ARRAY(List.class, Set.class),
-
     BOOLEAN(Boolean.class, boolean.class),
-
     ENUM(),
-
     ROOT(),
-
     DOMAIN();
 
-    private Set<String> clazzList;
+    private final Set<String> clazzList;
 
-    ValueType(Class... clazzArr) {
+    ValueType(Class<?>... clazzArr) {
         clazzList = Sets.newHashSet();
-        for (Class clazz : clazzArr) {
+        for (Class<?> clazz : clazzArr) {
             clazzList.add(clazz.getName());
         }
-
     }
 
-    ValueType() {
-        clazzList = Sets.newHashSet();
-    }
-
-    ValueType(String... clazzStr) {
-        clazzList = Sets.newHashSet(clazzStr);
-    }
-
-    ValueType(List<String> clazzStrList) {
-        clazzList = Sets.newHashSet(clazzStrList);
-    }
-
-
-    private static Set<String> allClazzNameList = Sets.newHashSet();
-
-    static {
-        for (ValueType valueType : ValueType.values()) {
-            allClazzNameList.addAll(valueType.getClazzList());
-        }
-    }
-
-    public static ValueType getInstance(Class clazz) {
-
+    /**
+     * 根据Class获取对应的ValueType
+     *
+     * @param clazz 类型
+     * @return ValueType，未匹配返回null（会被当作DOMAIN处理）
+     */
+    public static ValueType getInstance(Class<?> clazz) {
         if (clazz.isEnum()) {
             return ENUM;
         }
-
         for (ValueType valueType : ValueType.values()) {
             if (valueType.getClazzList().contains(clazz.getName())) {
                 return valueType;

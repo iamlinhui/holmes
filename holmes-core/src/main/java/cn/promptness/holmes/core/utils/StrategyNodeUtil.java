@@ -8,7 +8,8 @@ import cn.promptness.holmes.core.pojo.ValueType;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.core.LocalVariableTableParameterNameDiscoverer;
+import org.springframework.core.DefaultParameterNameDiscoverer;
+import org.springframework.core.ParameterNameDiscoverer;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 
@@ -44,7 +45,7 @@ public class StrategyNodeUtil {
     @Resource
     private HolmesHandler validHandler;
 
-    private static final LocalVariableTableParameterNameDiscoverer discoverer = new LocalVariableTableParameterNameDiscoverer();
+    private static final ParameterNameDiscoverer discoverer = new DefaultParameterNameDiscoverer();
 
     public List<StrategyNode> initStrategy(Class<?> clazz) throws Exception {
 
@@ -64,6 +65,9 @@ public class StrategyNodeUtil {
                 //Parameter[] parameters = declaredMethod.getParameters(); jdk1.8  parameters[i].getType()
                 Class<?>[] parameterTypes = declaredMethod.getParameterTypes();
                 String[] paraNameArr = discoverer.getParameterNames(declaredMethod);
+                if (paraNameArr == null) {
+                    continue;
+                }
 
                 // 形参列表
                 for (int i = 0; i < parameterTypes.length; i++) {

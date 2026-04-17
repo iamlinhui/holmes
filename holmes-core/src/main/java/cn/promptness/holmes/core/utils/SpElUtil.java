@@ -1,7 +1,8 @@
 package cn.promptness.holmes.core.utils;
 
 import org.springframework.context.expression.MethodBasedEvaluationContext;
-import org.springframework.core.LocalVariableTableParameterNameDiscoverer;
+import org.springframework.core.DefaultParameterNameDiscoverer;
+import org.springframework.core.ParameterNameDiscoverer;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
@@ -23,15 +24,15 @@ public class SpElUtil {
     /**
      * 获取被拦截方法参数名列表(使用Spring支持类库)
      */
-    private static final LocalVariableTableParameterNameDiscoverer DISCOVERER = new LocalVariableTableParameterNameDiscoverer();
+    private static final ParameterNameDiscoverer DISCOVERER = new DefaultParameterNameDiscoverer();
 
     public static <T> T parse(Object rootObject, String spEl, Method method, Object[] args, Class<T> clazz) {
         String[] paraNameArr = DISCOVERER.getParameterNames(method);
-        //spEl
         StandardEvaluationContext context = new MethodBasedEvaluationContext(rootObject, method, args, DISCOVERER);
-        //把方法参数放入spEl上下文中
-        for (int i = 0; i < paraNameArr.length; i++) {
-            context.setVariable(paraNameArr[i], args[i]);
+        if (paraNameArr != null) {
+            for (int i = 0; i < paraNameArr.length; i++) {
+                context.setVariable(paraNameArr[i], args[i]);
+            }
         }
         return SP_EL_EXPRESSION_PARSER.parseExpression(spEl).getValue(context, clazz);
     }
@@ -51,9 +52,10 @@ public class SpElUtil {
 
         if (args != null && method != null) {
             String[] paraNameArr = DISCOVERER.getParameterNames(method);
-            //把方法参数放入上下文中
-            for (int i = 0; i < paraNameArr.length; i++) {
-                context.setVariable(paraNameArr[i], args[i]);
+            if (paraNameArr != null) {
+                for (int i = 0; i < paraNameArr.length; i++) {
+                    context.setVariable(paraNameArr[i], args[i]);
+                }
             }
         }
         if (param != null) {

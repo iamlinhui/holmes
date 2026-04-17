@@ -34,9 +34,7 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
             return;
         }
 
-        Collection listParam = (Collection) param;
-
-        // 当前节点规则
+        Collection<?> listParam = (Collection<?>) param;
         Strategy strategy = strategyNode.getStrategy();
 
         // 校验集合大小
@@ -131,12 +129,12 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
 
         Alarm alarm = strategyNode.getStrategy().getAlarm();
 
-        // 告警规则未配置 活着 告警规则未打开
+        // 告警规则未配置 或者 告警规则未打开
         if (null == alarm || Objects.equals(alarm.getOpen(), Boolean.FALSE)) {
             return;
         }
 
-        Collection listParam = (Collection) param;
+        Collection<?> listParam = (Collection<?>) param;
 
         // 校验集合大小
         if (alarm.getMinLength() != null) {

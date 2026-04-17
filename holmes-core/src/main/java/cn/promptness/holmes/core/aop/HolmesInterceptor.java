@@ -15,7 +15,8 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.core.LocalVariableTableParameterNameDiscoverer;
+import org.springframework.core.DefaultParameterNameDiscoverer;
+import org.springframework.core.ParameterNameDiscoverer;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
@@ -51,7 +52,7 @@ public class HolmesInterceptor implements Ordered {
     @Resource
     private ApplicationEventPublisher eventPublisher;
 
-    private static final LocalVariableTableParameterNameDiscoverer DISCOVERER = new LocalVariableTableParameterNameDiscoverer();
+    private static final ParameterNameDiscoverer DISCOVERER = new DefaultParameterNameDiscoverer();
 
 
     /**
@@ -250,6 +251,9 @@ public class HolmesInterceptor implements Ordered {
     private Map<String, Object> getArguments(Object[] arguments, Method method) {
         Map<String, Object> argsMap = Maps.newHashMap();
         String[] parameterNames = DISCOVERER.getParameterNames(method);
+        if (parameterNames == null) {
+            return argsMap;
+        }
 
         for (int i = 0; i < arguments.length; i++) {
             if (arguments[i] == null) {
@@ -312,8 +316,8 @@ public class HolmesInterceptor implements Ordered {
             return;
         }
         MessageCarrier messageCarrier = new MessageCarrier();
-        messageCarrier.setStrategyKey("null".equals(validateResult.getStrategyKey()) ? null : validateResult.getStrategyKey());
-        messageCarrier.setUniqueKey("null".equals(validateResult.getUniqueValue()) ? null : validateResult.getUniqueValue());
+        messageCarrier.setStrategyKey(validateResult.getStrategyKey());
+        messageCarrier.setUniqueKey(validateResult.getUniqueValue());
         messageCarrier.setRequest(joinPoint.getArgs() != null ? JSON.toJSONString(joinPoint.getArgs()) : null);
         messageCarrier.setResponse(result != null ? JSON.toJSONString(result) : null);
         messageCarrier.getExceptionList().addAll(validateResult.getErrorList());

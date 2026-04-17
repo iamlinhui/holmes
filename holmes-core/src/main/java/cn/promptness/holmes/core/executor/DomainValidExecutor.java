@@ -9,6 +9,8 @@ import javax.annotation.Resource;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,7 +37,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
         List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
         Map<String, StrategyNode> stringStrategyNodeMap = StrategyNodeUtil.toMap(strategyNodeList);
 
-        Field[] declaredFields = param.getClass().getDeclaredFields();
+        Field[] declaredFields = getAllFields(param.getClass());
 
         for (Field declaredField : declaredFields) {
 
@@ -95,7 +97,7 @@ public class DomainValidExecutor extends AbstractValidExecutor {
         // 检验构建子节点
         Class<?> clazz = this.getClass().getClassLoader().loadClass(type.getName());
 
-        Field[] declaredFields = clazz.getDeclaredFields();
+        Field[] declaredFields = getAllFields(clazz);
 
         for (Field declaredField : declaredFields) {
             boolean isStatic = Modifier.isStatic(declaredField.getModifiers());
@@ -114,12 +116,24 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
         Alarm alarm = strategyNode.getStrategy().getAlarm();
 
-        // 告警规则未配置 活着 告警规则未打开
+        // 告警规则未配置 或者 告警规则未打开
         if (null == alarm || Objects.equals(alarm.getOpen(), Boolean.FALSE)) {
             return;
         }
 
         // 校验SpEl 表达式
         super.spElExpressionAlarm(param, strategyNode, validateResult);
+    }
+
+    /**
+     * 获取类及其所有父类的字段（不包含Object）
+     */
+    private static Field[] getAllFields(Class<?> clazz) {
+        List<Field> fields = new ArrayList<>();
+        while (clazz != null && clazz != Object.class) {
+            fields.addAll(Arrays.asList(clazz.getDeclaredFields()));
+            clazz = clazz.getSuperclass();
+        }
+        return fields.toArray(new Field[0]);
     }
 }

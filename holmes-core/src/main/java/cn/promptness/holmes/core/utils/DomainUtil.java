@@ -1,5 +1,8 @@
 package cn.promptness.holmes.core.utils;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.File;
 import java.io.IOException;
 import java.net.JarURLConnection;
@@ -16,6 +19,11 @@ import java.util.jar.JarFile;
  * @since v1.0.0
  */
 public class DomainUtil {
+
+    private DomainUtil() {
+    }
+
+    private static final Logger log = LoggerFactory.getLogger(DomainUtil.class);
 
     private static final String CLASS_SUFFIX = ".class";
     private static final String CLASS_FILE_PREFIX = File.separator + "classes" + File.separator;
@@ -43,19 +51,17 @@ public class DomainUtil {
                         String path = url.getPath();
                         result.addAll(getAllClassNameByFile(new File(path), showChildPackageFlag));
                     } else if ("jar".equals(protocol)) {
-                        JarFile jarFile = null;
                         try {
-                            jarFile = ((JarURLConnection) url.openConnection()).getJarFile();
-                        } catch (Exception ignored) {
-                        }
-                        if (jarFile != null) {
+                            JarFile jarFile = ((JarURLConnection) url.openConnection()).getJarFile();
                             result.addAll(getAllClassNameByJar(jarFile, packageName, showChildPackageFlag));
+                        } catch (Exception e) {
+                            log.warn("Failed to read jar file from URL: {}", url, e);
                         }
                     }
                 }
             }
-        } catch (IOException ignored) {
-
+        } catch (IOException e) {
+            log.warn("Failed to scan package: {}", packageName, e);
         }
         return result;
     }
@@ -83,8 +89,7 @@ public class DomainUtil {
                 for (File f : listFiles) {
                     if (flag) {
                         result.addAll(getAllClassNameByFile(f, true));
-                    }
-                    if (f.isFile()) {
+                    } else if (f.isFile()) {
                         findClass(f, result);
                     }
                 }
