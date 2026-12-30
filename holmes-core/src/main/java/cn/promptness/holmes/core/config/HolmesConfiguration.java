@@ -12,6 +12,7 @@ import org.springframework.context.ResourceLoaderAware;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.core.Ordered;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 
@@ -30,7 +31,7 @@ import java.util.Properties;
 @ComponentScan(basePackages = "cn.promptness.holmes.core")
 @Configuration
 @Slf4j
-public class HolmesConfiguration implements ApplicationListener<ApplicationReadyEvent>, ResourceLoaderAware {
+public class HolmesConfiguration implements ApplicationListener<ApplicationReadyEvent>, ResourceLoaderAware, Ordered {
 
     private ResourceLoader resourceLoader;
 
@@ -77,5 +78,13 @@ public class HolmesConfiguration implements ApplicationListener<ApplicationReady
     @Override
     public void setResourceLoader(ResourceLoader resourceLoader) {
         this.resourceLoader = resourceLoader;
+    }
+
+    /**
+     * 本地文件加载必须先于 HolmesStrategyInitializer 的自动补全
+     */
+    @Override
+    public int getOrder() {
+        return 0;
     }
 }

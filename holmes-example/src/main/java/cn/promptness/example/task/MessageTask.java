@@ -12,6 +12,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
+import java.lang.reflect.Type;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
@@ -26,11 +28,42 @@ import java.util.Set;
 @Slf4j
 public class MessageTask {
 
+    private static final Type IGNORE_MAP_TYPE = new TypeReference<Map<String, Set<String>>>() {}.getType();
+
     @Value("${ignore.message:{}}")
     private String ignoreMessageMapStr;
 
     @Value("${ignore.global.message:}")
     private Set<String> ignoreGlobalMessageMap;
+
+    /**
+     * 忽略规则解析缓存：配置串不变时复用解析结果，避免每条消息都反序列化
+     */
+    private volatile IgnoreRule ignoreRule;
+
+    private static final class IgnoreRule {
+        private final String source;
+        private final Map<String, Set<String>> map;
+
+        private IgnoreRule(String source, Map<String, Set<String>> map) {
+            this.source = source;
+            this.map = map;
+        }
+    }
+
+    private Map<String, Set<String>> ignoreMessageMap() {
+        String source = ignoreMessageMapStr;
+        if (source == null || source.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        IgnoreRule rule = ignoreRule;
+        if (rule == null || !source.equals(rule.source)) {
+            Map<String, Set<String>> parsed = JSON.parseObject(source, IGNORE_MAP_TYPE);
+            rule = new IgnoreRule(source, parsed != null ? parsed : Collections.emptyMap());
+            ignoreRule = rule;
+        }
+        return rule.map;
+    }
 
 
     @Async
@@ -67,7 +100,7 @@ public class MessageTask {
         }
 
         // {"1090":["repayFee参数值[-100]最小值范围告警！","repayFee参数值[-200]最小值范围告警！"]}  仅存在就过滤
-        Map<String, Set<String>> ignoreMessageMap = JSON.parseObject(ignoreMessageMapStr, new TypeReference<Map<String, Set<String>>>() {}.getType());
+        Map<String, Set<String>> ignoreMessageMap = ignoreMessageMap();
 
         // 过滤需要发送告警的消息
         String strategyKey = messageCarrier.getStrategyKey();

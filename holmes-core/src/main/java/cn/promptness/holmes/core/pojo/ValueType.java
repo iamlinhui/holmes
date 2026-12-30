@@ -5,7 +5,9 @@ import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -31,6 +33,16 @@ public enum ValueType {
 
     private final Set<String> clazzList;
 
+    private static final Map<String, ValueType> INDEX = new HashMap<>();
+
+    static {
+        for (ValueType valueType : values()) {
+            for (String clazzName : valueType.clazzList) {
+                INDEX.put(clazzName, valueType);
+            }
+        }
+    }
+
     ValueType(Class<?>... clazzArr) {
         clazzList = Sets.newHashSet();
         for (Class<?> clazz : clazzArr) {
@@ -48,11 +60,14 @@ public enum ValueType {
         if (clazz.isEnum()) {
             return ENUM;
         }
-        for (ValueType valueType : ValueType.values()) {
-            if (valueType.getClazzList().contains(clazz.getName())) {
-                return valueType;
-            }
+        if (clazz.isArray()) {
+            return ARRAY;
         }
-        return null;
+        ValueType valueType = INDEX.get(clazz.getName());
+        if (valueType != null) {
+            return valueType;
+        }
+        // DOMAIN的类名清单由@EnableHolmes扫描在运行期注册，晚于静态索引构建
+        return DOMAIN.clazzList.contains(clazz.getName()) ? DOMAIN : null;
     }
 }

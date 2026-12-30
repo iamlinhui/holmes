@@ -23,14 +23,14 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
         Integer value = (Integer) param;
 
         if (strategy.getMinLength() != null) {
-            validateResult.isTrueError(value.compareTo(Integer.valueOf(strategy.getMinLength().toString())) >= 0,
-                    String.format("%s参数值[%s]最小值范围不合法！", strategyNode.getNodeKey(), value)
+            validateResult.isTrueError(value.intValue() >= strategy.getMinLength().longValue(),
+                    "%s参数值[%s]最小值范围不合法！", strategyNode.getNodeKey(), value
             );
         }
 
         if (strategy.getMaxLength() != null) {
-            validateResult.isTrueError(value.compareTo(Integer.valueOf(strategy.getMaxLength().toString())) <= 0,
-                    String.format("%s参数值[%s]最大值范围不合法！", strategyNode.getNodeKey(), value)
+            validateResult.isTrueError(value.intValue() <= strategy.getMaxLength().longValue(),
+                    "%s参数值[%s]最大值范围不合法！", strategyNode.getNodeKey(), value
             );
         }
 
@@ -49,8 +49,6 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
 
         Alarm alarm = new Alarm();
         alarm.setOpen(Boolean.TRUE);
-        alarm.setMinLength(0L);
-        alarm.setMaxLength(0L);
         alarm.setAllowNull(Boolean.FALSE);
         alarm.setEnumStrategyList(null);
         alarm.setSpElExpressionList(null);
@@ -59,9 +57,6 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setDefaultValue(0);
-        strategy.setMinLength(0L);
-        strategy.setMaxLength(0L);
         strategy.setAllowNull(Boolean.FALSE);
         strategy.setEnumStrategyList(null);
         strategy.setSpElExpressionList(null);
@@ -88,14 +83,14 @@ public class IntegerValidExecutor extends AbstractValidExecutor {
         Integer value = (Integer) param;
 
         if (alarm.getMinLength() != null) {
-            validateResult.isTrueAlarm(value.compareTo(Integer.valueOf(alarm.getMinLength().toString())) >= 0,
-                    String.format("%s参数值[%s]最小值范围告警！", strategyNode.getNodeKey(), value)
+            validateResult.isTrueAlarm(value.intValue() >= alarm.getMinLength().longValue(),
+                    "%s参数值[%s]最小值范围告警！", strategyNode.getNodeKey(), value
             );
         }
 
         if (alarm.getMaxLength() != null) {
-            validateResult.isTrueAlarm(value.compareTo(Integer.valueOf(alarm.getMaxLength().toString())) <= 0,
-                    String.format("%s参数值[%s]最大值范围告警！", strategyNode.getNodeKey(), value)
+            validateResult.isTrueAlarm(value.intValue() <= alarm.getMaxLength().longValue(),
+                    "%s参数值[%s]最大值范围告警！", strategyNode.getNodeKey(), value
             );
         }
     }

@@ -36,6 +36,18 @@ public class HolmesProperties {
     @Value("${holmes.print.switch:false}")
     private boolean printSwitch;
 
+    /**
+     * 启动时扫描 @Holmes 方法，按方法签名自动生成缺失的规则骨架 [默认true 已有配置优先，不会覆盖]
+     */
+    @Value("${holmes.init.switch:true}")
+    private boolean initSwitch;
+
+    /**
+     * 自动生成的规则骨架导出为 properties 文件的路径 [可选 用于粘贴到 Apollo 或导入 Holmes Studio]
+     */
+    @Value("${holmes.init.export:}")
+    private String initExportPath;
+
 
     /**
      * 接收微信告警的人员名单

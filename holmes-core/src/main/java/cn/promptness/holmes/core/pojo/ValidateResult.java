@@ -78,6 +78,33 @@ public class ValidateResult {
         }
     }
 
+    /**
+     * 失败时才格式化消息，避免校验通过路径上的无谓字符串拼接
+     */
+    public void isTrueError(boolean validate, String messageFormat, Object... args) {
+        if (!validate) {
+            errorList.add(String.format(messageFormat, args));
+        }
+    }
+
+    public void isTrueAlarm(boolean validate, String messageFormat, Object... args) {
+        if (!validate) {
+            alarmList.add(String.format(messageFormat, args));
+        }
+    }
+
+    public void notNullError(Object validate, String messageFormat, Object... args) {
+        if (null == validate) {
+            errorList.add(String.format(messageFormat, args));
+        }
+    }
+
+    public void notNullAlarm(Object validate, String messageFormat, Object... args) {
+        if (null == validate) {
+            alarmList.add(String.format(messageFormat, args));
+        }
+    }
+
     public boolean addError(String messageFormat, Object... args) {
         return getErrorList().add(String.format(messageFormat, args));
     }

@@ -26,13 +26,13 @@ public class DateValidExecutor extends AbstractValidExecutor {
 
         if (strategy.getMinLength() != null) {
             validateResult.isTrueError(value.getTime() >= strategy.getMinLength(),
-                    String.format("%s参数值[%s]最小值范围不合法！", strategyNode.getNodeKey(), value)
+                    "%s参数值[%s]最小值范围不合法！", strategyNode.getNodeKey(), value
             );
         }
 
         if (strategy.getMaxLength() != null) {
             validateResult.isTrueError(value.getTime() <= strategy.getMaxLength(),
-                    String.format("%s参数值[%s]最大值范围不合法！", strategyNode.getNodeKey(), value)
+                    "%s参数值[%s]最大值范围不合法！", strategyNode.getNodeKey(), value
             );
         }
 
@@ -56,8 +56,6 @@ public class DateValidExecutor extends AbstractValidExecutor {
         alarm.setSpElExpressionList(null);
         alarm.setEnumStrategyList(null);
         alarm.setOpen(Boolean.TRUE);
-        alarm.setMinLength(0L);
-        alarm.setMaxLength(0L);
 
 
         Strategy strategy = new Strategy();
@@ -66,9 +64,6 @@ public class DateValidExecutor extends AbstractValidExecutor {
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setDefaultValue(new Date(-28800000L));
-        // 1970-01-01 08:00:00
-        strategy.setMinLength(0L);
         strategy.setAllowNull(Boolean.FALSE);
         strategy.setAlarm(alarm);
 
@@ -96,13 +91,13 @@ public class DateValidExecutor extends AbstractValidExecutor {
 
         if (alarm.getMinLength() != null) {
             validateResult.isTrueAlarm(value.getTime() >= alarm.getMinLength(),
-                    String.format("%s参数值[%s]最小值范围告警！", strategyNode.getNodeKey(), value)
+                    "%s参数值[%s]最小值范围告警！", strategyNode.getNodeKey(), value
             );
         }
 
         if (alarm.getMaxLength() != null) {
             validateResult.isTrueAlarm(value.getTime() <= alarm.getMaxLength(),
-                    String.format("%s参数值[%s]最大值范围告警！", strategyNode.getNodeKey(), value)
+                    "%s参数值[%s]最大值范围告警！", strategyNode.getNodeKey(), value
             );
         }
     }

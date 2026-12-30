@@ -5,12 +5,19 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.AccessibleObject;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 @Component
 public class StringValidExecutor extends AbstractValidExecutor {
 
+    private static final Map<String, Pattern> PATTERN_CACHE = new ConcurrentHashMap<>();
+
+    private static boolean matches(String regex, String value) {
+        return PATTERN_CACHE.computeIfAbsent(regex, Pattern::compile).matcher(value).matches();
+    }
 
     @Override
     public void valid(Object param, StrategyNode strategyNode, ValidateResult validateResult) {
@@ -25,20 +32,20 @@ public class StringValidExecutor extends AbstractValidExecutor {
 
         // 正则校验
         if (StringUtils.isNoneEmpty(strategy.getPattern())) {
-            boolean isMatch = Pattern.matches(strategy.getPattern(), value);
-            validateResult.isTrueError(isMatch, String.format("%s参数值[%s]正则匹配失败", strategyNode.getNodeKey(), param));
+            boolean isMatch = matches(strategy.getPattern(), value);
+            validateResult.isTrueError(isMatch, "%s参数值[%s]正则匹配失败", strategyNode.getNodeKey(), param);
         }
 
         // 长度校验
         if (strategy.getMinLength() != null) {
             validateResult.isTrueError(value.length() >= strategy.getMinLength(),
-                    String.format("%s参数值[%s]字符串最小长度不合法", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]字符串最小长度不合法", strategyNode.getNodeKey(), param
             );
         }
 
         if (strategy.getMaxLength() != null) {
             validateResult.isTrueError(value.length() <= strategy.getMaxLength(),
-                    String.format("%s参数值[%s]字符串最大长度不合法", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]字符串最大长度不合法", strategyNode.getNodeKey(), param
             );
         }
 
@@ -56,9 +63,6 @@ public class StringValidExecutor extends AbstractValidExecutor {
 
         Alarm alarm = new Alarm();
         alarm.setOpen(Boolean.TRUE);
-        alarm.setMinLength(0L);
-        alarm.setMaxLength(0L);
-        alarm.setPattern(StringUtils.EMPTY);
         alarm.setAllowNull(Boolean.FALSE);
         alarm.setEnumStrategyList(null);
 
@@ -66,10 +70,6 @@ public class StringValidExecutor extends AbstractValidExecutor {
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setDefaultValue(StringUtils.EMPTY);
-        strategy.setMinLength(0L);
-        strategy.setMaxLength(0L);
-        strategy.setPattern(StringUtils.EMPTY);
         strategy.setAllowNull(Boolean.FALSE);
         strategy.setEnumStrategyList(null);
         strategy.setAlarm(alarm);
@@ -96,20 +96,20 @@ public class StringValidExecutor extends AbstractValidExecutor {
 
         // 正则校验
         if (StringUtils.isNoneEmpty(alarm.getPattern())) {
-            boolean isMatch = Pattern.matches(alarm.getPattern(), value);
-            validateResult.isTrueAlarm(isMatch, String.format("%s参数值[%s]正则匹配告警", strategyNode.getNodeKey(), param));
+            boolean isMatch = matches(alarm.getPattern(), value);
+            validateResult.isTrueAlarm(isMatch, "%s参数值[%s]正则匹配告警", strategyNode.getNodeKey(), param);
         }
 
         // 长度校验
         if (alarm.getMinLength() != null) {
             validateResult.isTrueAlarm(value.length() >= alarm.getMinLength(),
-                    String.format("%s参数值[%s]字符串最小长度告警", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]字符串最小长度告警", strategyNode.getNodeKey(), param
             );
         }
 
         if (alarm.getMaxLength() != null) {
             validateResult.isTrueAlarm(value.length() <= alarm.getMaxLength(),
-                    String.format("%s参数值[%s]字符串最大长度告警", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]字符串最大长度告警", strategyNode.getNodeKey(), param
             );
         }
     }

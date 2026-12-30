@@ -1,0 +1,2812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Holmes Studio · 校验规则可视化工作台</title>
+<style>
+:root{
+  --bg:#f4f8f7; --bg2:#ffffff; --surface:#ffffff; --surface2:#edf4f1; --overlay:#ffffff;
+  --line:#dfe9e6; --line2:#c9d9d4;
+  --ink:#1d332e; --ink2:#47635c; --ink3:#5f7a71; --ink4:#93a8a0;
+  --gold:#0d9488; --gold2:#0f766e; --gold-dim:rgba(13,148,136,.08);
+  --red:#d92d20; --red-dim:rgba(217,45,32,.07);
+  --amber:#b45309; --amber-dim:rgba(180,83,9,.08);
+  --green:#15803d; --green-dim:rgba(21,128,61,.08);
+  --blue:#2563eb; --blue-dim:rgba(37,99,235,.07);
+  --violet:#7c5cde; --teal:#0d9488; --pink:#db2777; --fuchsia:#c026d3; --orange:#ea580c; --sky:#0284c7; --cyan:#0e7490; --lime:#65a30d;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace;
+  --sans:-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --serif:Georgia,"Times New Roman","Songti SC",SimSun,serif;
+  --topbar-h:58px;
+  --shadow:0 12px 32px rgba(29,51,46,.10), 0 2px 8px rgba(29,51,46,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans); background:var(--bg); color:var(--ink); font-size:14px;
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:radial-gradient(1000px 420px at 50% -10%, rgba(13,148,136,.05), transparent 65%);
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--gold2)}
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:13px}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:7px 10px;outline:none;transition:border-color .15s, box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+input::placeholder,textarea::placeholder{color:var(--ink4)}
+textarea{font-family:var(--mono);font-size:12.5px;line-height:1.6;resize:vertical}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235f7a71' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.mono{font-family:var(--mono)}
+
+/* ============ topbar ============ */
+#topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:50;
+  display:flex;align-items:center;gap:14px;padding:0 16px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+  animation:dropIn .5s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes dropIn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-name{font-family:var(--serif);font-size:19px;letter-spacing:.5px;color:var(--gold2);font-weight:700}
+.logo-sub{font-size:11px;color:var(--ink3);letter-spacing:2px;margin-top:1px}
+.topbar-divider{width:1px;height:26px;background:var(--line);flex-shrink:0}
+#activeKeyWrap{display:flex;align-items:center;gap:8px;min-width:0}
+#activeKey{font-family:var(--mono);font-size:14px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:7px;padding:5px 9px;max-width:220px;text-overflow:ellipsis}
+#activeKey:hover{border-color:var(--line)}
+#activeKey:focus{border-color:var(--gold2);background:var(--bg2)}
+.topbar-spacer{flex:1}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink2);
+  transition:all .15s;white-space:nowrap;font-weight:500;
+}
+.btn:hover{border-color:var(--line2);color:var(--ink);background:var(--surface2);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:linear-gradient(135deg,#14b8a6,#0d9488);color:#ffffff;border-color:transparent;font-weight:700;box-shadow:0 3px 12px rgba(13,148,136,.22)}
+.btn.primary:hover{box-shadow:0 5px 16px rgba(13,148,136,.3);filter:brightness(1.04)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.danger:hover{border-color:var(--red);color:var(--red);background:var(--red-dim)}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:6px}
+.btn.icon{padding:7px 9px}
+.btn svg{flex-shrink:0}
+.btn:disabled{opacity:.4;pointer-events:none}
+#lintBadge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--line);transition:all .15s;cursor:pointer}
+#lintBadge.ok{color:var(--green);border-color:rgba(21,128,61,.3);background:var(--green-dim)}
+#lintBadge.warn{color:var(--amber);border-color:rgba(180,83,9,.3);background:var(--amber-dim)}
+#lintBadge.err{color:var(--red);border-color:rgba(217,45,32,.3);background:var(--red-dim);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,45,32,.2)}50%{box-shadow:0 0 0 5px rgba(217,45,32,0)}}
+.mobile-only{display:none}
+
+/* ============ layout ============ */
+#layout{position:relative;z-index:1;display:flex;height:100vh;padding-top:var(--topbar-h)}
+#sidebar{
+  width:262px;flex-shrink:0;display:flex;flex-direction:column;
+  border-right:1px solid var(--line);background:rgba(255,255,255,.66);
+  animation:slideL .5s .1s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes slideL{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;animation:fadeUp .5s .18s cubic-bezier(.2,.8,.3,1) both}
+@keyframes fadeUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+#inspector{
+  width:352px;flex-shrink:0;border-left:1px solid var(--line);background:rgba(255,255,255,.66);
+  overflow-y:auto;animation:slideR .5s .26s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes slideR{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+
+/* ============ sidebar ============ */
+.side-head{padding:14px 14px 10px;display:flex;flex-direction:column;gap:9px}
+.side-title{font-size:11px;letter-spacing:2.5px;color:var(--ink3);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+#strategySearch{width:100%}
+.side-sort{display:flex;gap:7px;align-items:center}
+.side-sort select{flex:1;padding:5px 26px 5px 9px;font-size:12px}
+#strategyList{flex:1;overflow-y:auto;padding:4px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.strategy-card{
+  padding:11px 12px;border-radius:10px;border:1px solid transparent;cursor:pointer;
+  transition:all .15s;position:relative;background:transparent;
+}
+.strategy-card:hover{background:var(--surface);border-color:var(--line)}
+.strategy-card.active{background:linear-gradient(135deg,rgba(13,148,136,.08),rgba(13,148,136,.03));border-color:rgba(13,148,136,.35)}
+.strategy-card.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--gold)}
+.sc-key{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:44px}
+.strategy-card.active .sc-key{color:var(--gold)}
+.sc-meta{font-size:11px;color:var(--ink3);margin-top:4px;display:flex;gap:8px;align-items:center}
+.sc-issue{color:var(--red);font-weight:600}
+.sc-issue.w{color:var(--amber)}
+.sc-actions{position:absolute;right:8px;top:9px;display:none;gap:2px}
+.strategy-card:hover .sc-actions{display:flex}
+.sc-actions button{padding:3px;border-radius:5px;color:var(--ink3)}
+.sc-actions button:hover{background:var(--surface2);color:var(--ink)}
+.sc-actions button.del:hover{color:var(--red)}
+.side-foot{padding:12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.side-foot .hint{font-size:11px;color:var(--ink4);line-height:1.5}
+.side-empty{padding:30px 16px;text-align:center;color:var(--ink3);font-size:12.5px;line-height:1.8}
+
+/* ============ main tabs ============ */
+#tabbar{display:flex;align-items:center;gap:2px;padding:10px 16px 0;border-bottom:1px solid var(--line)}
+.tab{
+  padding:9px 16px;font-size:13.5px;color:var(--ink3);border-radius:9px 9px 0 0;font-weight:600;
+  border:1px solid transparent;border-bottom:none;position:relative;top:1px;transition:color .15s;
+  display:flex;align-items:center;gap:7px;
+}
+.tab:hover{color:var(--ink2)}
+.tab.active{color:var(--gold);background:var(--bg2);border-color:var(--line);}
+.tab.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--bg2)}
+.tab .cnt{font-size:10.5px;background:var(--overlay);padding:1px 6px;border-radius:8px;color:var(--ink3)}
+.tab.active .cnt{background:var(--gold-dim);color:var(--gold)}
+#tabTools{margin-left:auto;display:flex;gap:6px;padding-bottom:8px;align-items:center}
+#nodeFilter{width:170px;padding:5px 10px;font-size:12px}
+.panel{flex:1;overflow-y:auto;display:none;flex-direction:column}
+.panel.active{display:flex}
+
+/* ============ tree ============ */
+#treePanel{padding:14px 18px 0}
+.tree-wrap{flex:1}
+.trow{
+  display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:9px;cursor:pointer;
+  border:1px solid transparent;transition:background .12s,border-color .12s;position:relative;
+  animation:rowIn .3s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes rowIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.trow:hover{background:var(--surface)}
+.trow.selected{background:linear-gradient(90deg,rgba(13,148,136,.09),rgba(13,148,136,.03));border-color:rgba(13,148,136,.4)}
+.trow.dimmed .t-key,.trow.dimmed .t-chips{opacity:.42}
+.trow.drag-over-top::before{content:"";position:absolute;left:8px;right:8px;top:-2px;height:2px;background:var(--gold);border-radius:2px;box-shadow:0 0 6px rgba(13,148,136,.35)}
+.trow.drag-over-bottom::after{content:"";position:absolute;left:8px;right:8px;bottom:-2px;height:2px;background:var(--gold);border-radius:2px;box-shadow:0 0 6px rgba(13,148,136,.35)}
+.trow.drag-into{border-color:var(--teal);background:rgba(13,148,136,.07)}
+.trow.dragging{opacity:.35}
+.t-caret{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:var(--ink3);flex-shrink:0;border-radius:4px;transition:transform .18s}
+.t-caret:hover{color:var(--gold);background:var(--surface2)}
+.t-caret.open{transform:rotate(90deg)}
+.t-caret.leaf{visibility:hidden}
+.t-grip{color:var(--ink4);cursor:grab;flex-shrink:0;opacity:0;transition:opacity .12s;display:flex}
+.trow:hover .t-grip{opacity:1}
+.type-chip{
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.5px;
+  padding:2.5px 7px;border-radius:5px;flex-shrink:0;border:1px solid;
+}
+.t-key{font-family:var(--mono);font-size:13px;font-weight:600;white-space:nowrap}
+.t-desc{font-size:11.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.t-chips{display:flex;gap:5px;flex-wrap:nowrap;overflow:hidden;flex:1;min-width:0}
+.mini-chip{font-size:10.5px;padding:1.5px 7px;border-radius:9px;background:var(--overlay);color:var(--ink2);white-space:nowrap;border:1px solid var(--line)}
+.mini-chip.req{color:var(--pink);border-color:rgba(219,39,119,.3)}
+.mini-chip.alarm{color:var(--amber);border-color:rgba(180,83,9,.3);background:var(--amber-dim)}
+.mini-chip.spel{color:var(--violet);border-color:rgba(124,92,222,.3)}
+.mini-chip.off{color:var(--ink3)}
+.mini-chip.issue{color:var(--red);border-color:rgba(217,45,32,.3);background:var(--red-dim)}
+.mini-chip.issue.w{color:var(--amber);border-color:rgba(180,83,9,.3);background:var(--amber-dim)}
+.t-actions{display:flex;gap:2px;opacity:0;transition:opacity .12s;flex-shrink:0}
+.trow:hover .t-actions,.trow.selected .t-actions{opacity:1}
+.t-actions button{padding:4px;border-radius:6px;color:var(--ink3)}
+.t-actions button:hover{background:var(--surface2);color:var(--gold)}
+.t-actions button.del:hover{color:var(--red)}
+.t-toggle{flex-shrink:0}
+.toggle{width:30px;height:17px;border-radius:10px;background:var(--line2);position:relative;transition:background .18s;cursor:pointer;border:none;padding:0}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(29,51,46,.25);transition:all .18s}
+.toggle.on{background:rgba(22,163,74,.55)}
+.toggle.on::after{left:15px;background:#ffffff}
+.tree-empty{padding:60px 20px;text-align:center;color:var(--ink3)}
+.tree-empty .big{font-size:40px;margin-bottom:14px;opacity:.6}
+.tree-empty p{line-height:2;font-size:13px}
+.add-child-inline{margin:4px 0 8px;padding:5px 10px;font-size:12px;color:var(--ink3);border:1px dashed var(--line);border-radius:8px;display:inline-flex;gap:5px;align-items:center;transition:all .15s}
+.add-child-inline:hover{color:var(--gold);border-color:var(--gold2);background:var(--gold-dim)}
+
+/* lint strip */
+#lintStrip{border-top:1px solid var(--line);background:rgba(255,255,255,.9);flex-shrink:0;max-height:220px;display:flex;flex-direction:column}
+#lintStrip.hidden{display:none}
+.lint-head{display:flex;align-items:center;gap:10px;padding:8px 18px;font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer;user-select:none}
+.lint-head:hover{color:var(--ink)}
+#lintList{overflow-y:auto;padding:0 12px 10px}
+.lint-item{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12.5px;line-height:1.5}
+.lint-item:hover{background:var(--surface)}
+.lint-dot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.lint-item.error .lint-dot{background:var(--red)}
+.lint-item.warn .lint-dot{background:var(--amber)}
+.lint-item.info .lint-dot{background:var(--blue)}
+.lint-path{font-family:var(--mono);color:var(--ink3);font-size:11px;flex-shrink:0}
+.lint-ok{padding:10px 18px;font-size:12.5px;color:var(--green)}
+
+/* ============ json panel ============ */
+#jsonPanel{padding:16px 20px;gap:14px}
+.json-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.json-toolbar .spacer{flex:1}
+.check-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);cursor:pointer;user-select:none}
+.check-label input{accent-color:var(--gold2);width:14px;height:14px;cursor:pointer}
+.code-box{
+  background:#f8fbfa;border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.75;overflow:auto;white-space:pre;
+  box-shadow:inset 0 1px 4px rgba(29,51,46,.04);flex-shrink:0;
+}
+.j-key{color:#0369a1}.j-str{color:#15803d}.j-num{color:#b45309}.j-bool{color:#c026d3}.j-null{color:#94a3b8}.j-punc{color:#64748b}
+.json-section-title{font-size:11px;letter-spacing:2px;color:var(--ink3);font-weight:700;display:flex;align-items:center;gap:10px}
+.json-section-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ============ sim panel ============ */
+#simPanel{padding:16px 20px;flex-direction:row;gap:16px;overflow:hidden}
+.sim-col{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
+.sim-col textarea{flex:1;min-height:200px;resize:none}
+.sim-head{display:flex;align-items:center;gap:8px}
+.sim-head .title{font-size:11px;letter-spacing:2px;color:var(--ink3);font-weight:700;flex:1}
+#simResults{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.sim-banner{padding:14px 16px;border-radius:11px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;border:1px solid;animation:fadeUp .3s both}
+.sim-banner.pass{color:var(--green);background:var(--green-dim);border-color:rgba(21,128,61,.3)}
+.sim-banner.fail{color:var(--red);background:var(--red-dim);border-color:rgba(217,45,32,.3)}
+.sim-item{padding:9px 12px;border-radius:9px;font-size:12.5px;line-height:1.6;border:1px solid;animation:fadeUp .3s both}
+.sim-item.error{background:var(--red-dim);border-color:rgba(217,45,32,.25)}
+.sim-item.alarm{background:var(--amber-dim);border-color:rgba(180,83,9,.25)}
+.sim-item.skip{background:var(--blue-dim);border-color:rgba(37,99,235,.22);color:var(--ink2)}
+.sim-item .path{font-family:var(--mono);font-size:11px;color:var(--ink3);display:block;margin-bottom:2px}
+.sim-item.error .msg{color:#b91c1c}.sim-item.alarm .msg{color:#92400e}
+.sim-note{font-size:11.5px;color:var(--ink4);line-height:1.7;padding:8px 2px}
+.sim-placeholder{color:var(--ink4);font-size:12.5px;text-align:center;padding:40px 10px;line-height:2}
+
+/* ============ inspector ============ */
+.insp-head{padding:16px 18px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);z-index:5}
+.insp-title{font-size:11px;letter-spacing:2.5px;color:var(--ink3);font-weight:700;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.insp-node-key{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--gold);word-break:break-all;display:flex;align-items:center;gap:9px}
+.insp-body{padding:14px 18px 30px;display:flex;flex-direction:column;gap:16px}
+.f-group{display:flex;flex-direction:column;gap:6px}
+.f-label{font-size:11.5px;color:var(--ink2);font-weight:600;display:flex;align-items:center;gap:6px}
+.f-label .en{font-family:var(--mono);font-size:10px;color:var(--ink4);font-weight:400}
+.f-hint{font-size:11px;color:var(--ink4);line-height:1.6}
+.f-hint.warn{color:var(--amber)}
+.f-row{display:flex;gap:8px}
+.f-row>*{flex:1;min-width:0}
+.f-group input,.f-group select{width:100%}
+.insp-section{border:1px solid var(--line);border-radius:12px;padding:13px 14px;display:flex;flex-direction:column;gap:12px;background:rgba(244,248,247,.65)}
+.insp-section.alarm-sec{border-color:rgba(180,83,9,.25);background:linear-gradient(180deg,rgba(180,83,9,.04),transparent)}
+.sec-title{font-size:12px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.sec-title .dot{width:8px;height:8px;border-radius:50%}
+.sec-title .spacer{flex:1}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.switch-row .lbl{font-size:13px;font-weight:600}
+.switch-row .sub{font-size:11px;color:var(--ink4);margin-top:2px;line-height:1.5}
+.list-editor{display:flex;flex-direction:column;gap:6px}
+.list-item{display:flex;gap:6px;align-items:center}
+.list-item input{flex:1;font-family:var(--mono);font-size:12px}
+.list-item button{padding:5px;border-radius:6px;color:var(--ink3);flex-shrink:0}
+.list-item button:hover{color:var(--red);background:var(--red-dim)}
+.list-add{align-self:flex-start;font-size:12px;color:var(--ink3);padding:4px 10px;border:1px dashed var(--line);border-radius:7px;display:flex;gap:5px;align-items:center}
+.list-add:hover{color:var(--gold);border-color:var(--gold2)}
+.insp-empty{padding:40px 22px;color:var(--ink3);font-size:13px;line-height:2}
+.insp-empty .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat-card .num{font-size:22px;font-weight:800;font-family:var(--serif);color:var(--gold)}
+.stat-card .lbl{font-size:11px;color:var(--ink3);margin-top:2px}
+.kbd{font-family:var(--mono);font-size:10.5px;background:var(--overlay);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--ink2)}
+
+/* ============ modal ============ */
+#modalBackdrop{position:fixed;inset:0;z-index:100;background:rgba(29,51,46,.32);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+#modalBackdrop.show{display:flex;animation:fadeIn .2s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  width:640px;max-width:100%;max-height:88vh;background:var(--bg2);border:1px solid var(--line2);
+  border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;
+  animation:modalIn .3s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes modalIn{from{transform:translateY(24px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.modal-head{padding:18px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:16px;font-weight:800;font-family:var(--serif);color:var(--gold);letter-spacing:.5px;flex:1}
+.modal-close{padding:6px;border-radius:8px;color:var(--ink3)}
+.modal-close:hover{background:var(--surface2);color:var(--ink)}
+.modal-body{padding:18px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;align-items:center}
+.modal-foot .left{margin-right:auto;font-size:12px;color:var(--ink3)}
+.modal textarea{min-height:170px;width:100%}
+.radio-row{display:flex;gap:8px}
+.radio-pill{flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:9px;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2);transition:all .15s}
+.radio-pill:hover{border-color:var(--line2)}
+.radio-pill.on{border-color:var(--gold2);color:var(--gold);background:var(--gold-dim)}
+.parse-preview{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto}
+.parse-item{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:12.5px}
+.parse-item .k{font-family:var(--mono);font-weight:700;color:var(--ink)}
+.parse-item .m{color:var(--ink3);font-size:11.5px;flex:1}
+.parse-item.bad{border-color:rgba(217,45,32,.35)}
+.parse-item.bad .m{color:var(--red)}
+.parse-ok{color:var(--green);flex-shrink:0}
+.warn-box{background:var(--amber-dim);border:1px solid rgba(180,83,9,.25);border-radius:9px;padding:10px 13px;font-size:12px;color:#92400e;line-height:1.8}
+.help-sec h4{font-size:13px;color:var(--gold);margin-bottom:6px}
+.help-sec p,.help-sec li{font-size:12.5px;color:var(--ink2);line-height:1.9}
+.help-sec ul{padding-left:18px}
+.help-sec code{font-family:var(--mono);font-size:11.5px;background:var(--overlay);padding:1px 6px;border-radius:4px;color:var(--teal)}
+.file-drop{border:1.5px dashed var(--line2);border-radius:10px;padding:13px;text-align:center;font-size:12.5px;color:var(--ink3);cursor:pointer;transition:all .15s}
+.file-drop:hover,.file-drop.over{border-color:var(--gold2);color:var(--gold);background:var(--gold-dim)}
+
+/* ============ export popover ============ */
+#exportPop{
+  position:fixed;z-index:90;top:calc(var(--topbar-h) + 6px);right:16px;width:290px;
+  background:var(--overlay);border:1px solid var(--line2);border-radius:13px;box-shadow:var(--shadow);
+  padding:8px;display:none;flex-direction:column;gap:2px;animation:modalIn .2s both;
+}
+#exportPop.show{display:flex}
+.pop-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;font-size:13px;color:var(--ink2);text-align:left;transition:all .12s}
+.pop-item:hover{background:var(--surface2);color:var(--ink)}
+.pop-item svg{color:var(--ink3);flex-shrink:0}
+.pop-item:hover svg{color:var(--gold)}
+.pop-item .sub{font-size:10.5px;color:var(--ink4);display:block;margin-top:1px}
+.pop-sep{height:1px;background:var(--line);margin:5px 8px}
+.pop-check{padding:7px 11px}
+
+/* ============ toast ============ */
+#toasts{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.toast{
+  display:flex;align-items:center;gap:11px;padding:11px 15px;border-radius:11px;font-size:13px;
+  background:var(--overlay);border:1px solid var(--line2);box-shadow:var(--shadow);max-width:380px;
+  animation:toastIn .3s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.toast.out{animation:toastOut .25s both}
+@keyframes toastOut{to{transform:translateX(40px);opacity:0}}
+.toast .t-ico{flex-shrink:0;display:flex}
+.toast.success .t-ico{color:var(--green)}
+.toast.error .t-ico{color:var(--red)}
+.toast.info .t-ico{color:var(--blue)}
+.toast .undo-btn{color:var(--gold);font-weight:700;padding:4px 9px;border-radius:6px;border:1px solid rgba(13,148,136,.35);flex-shrink:0}
+.toast .undo-btn:hover{background:var(--gold-dim)}
+
+/* ============ quick-add popover ============ */
+#quickAdd{
+  position:fixed;z-index:95;width:312px;display:none;flex-direction:column;gap:9px;
+  background:var(--overlay);border:1px solid var(--line2);border-radius:13px;box-shadow:var(--shadow);
+  padding:13px;animation:modalIn .18s both;
+}
+#quickAdd.show{display:flex}
+.qa-head{font-size:12px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:7px}
+.qa-head .mono{color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.qa-head button{color:var(--ink3);padding:3px;border-radius:5px}
+.qa-head button:hover{color:var(--ink);background:var(--surface2)}
+#qaKey{width:100%;font-family:var(--mono)}
+.qa-types{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.qa-type{font-family:var(--mono);font-size:10px;font-weight:700;padding:6px 2px;border-radius:7px;border:1px solid var(--line);color:var(--ink3);transition:all .12s;text-align:center}
+.qa-type:hover{border-color:var(--line2);color:var(--ink)}
+.qa-type.on{color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.qa-foot{display:flex;gap:7px;align-items:center}
+.qa-foot .spacer{flex:1}
+.qa-hint{font-size:11px;color:var(--ink4);line-height:1.6}
+.qa-hint.warn{color:var(--amber)}
+#qaBulkArea{display:none;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:9px}
+#qaBulkArea.show{display:flex}
+#qaBulkText{width:100%;min-height:110px;font-size:12px}
+
+/* ============ table editor ============ */
+#tablePanel{padding:14px 18px;gap:10px;overflow:hidden}
+.tbl-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0}
+.tbl-toolbar .hint{font-size:11.5px;color:var(--ink4);flex:1;min-width:140px}
+#tblFilter{width:160px;padding:5px 10px;font-size:12px}
+#tableWrap{flex:1;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#ffffff}
+.ftable{width:100%;border-collapse:collapse;min-width:980px;font-size:12.5px}
+.ftable thead th{
+  position:sticky;top:0;z-index:2;background:var(--surface);color:var(--ink3);font-size:11px;letter-spacing:1px;
+  text-align:left;padding:9px 10px;border-bottom:1px solid var(--line2);font-weight:700;white-space:nowrap;
+}
+.ftable td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ftable tbody tr{transition:background .12s}
+.ftable tbody tr:hover{background:rgba(13,148,136,.04)}
+.ftable tbody tr.sel{background:rgba(37,99,235,.06)}
+.ftable tbody tr.dim td{opacity:.5}
+.ftable input,.ftable select{padding:5px 8px;font-size:12px;border-radius:6px;width:100%}
+.ftable .cell-key{display:flex;align-items:center;gap:7px;min-width:200px}
+.ftable .cell-key input{font-family:var(--mono);font-weight:600}
+.ftable .num{width:86px}
+.ftable .pat{min-width:130px}
+.ftable .desc{min-width:120px}
+.ftable .dash{color:var(--ink4);text-align:center;display:block}
+.ftable .row-del{padding:4px;border-radius:5px;color:var(--ink3)}
+.ftable .row-del:hover{color:var(--red);background:var(--red-dim)}
+.ftable .locate{padding:4px;border-radius:5px;color:var(--ink4);flex-shrink:0}
+.ftable .locate:hover{color:var(--gold);background:var(--gold-dim)}
+.ftable input[type=checkbox]{width:14px;height:14px;accent-color:var(--gold2);cursor:pointer}
+.tbl-chk{width:26px}
+#bulkBar{
+  position:sticky;bottom:10px;margin:0 auto;display:none;align-items:center;gap:7px;flex-shrink:0;
+  background:var(--overlay);border:1px solid var(--line2);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);
+  animation:fadeUp .2s both;flex-wrap:wrap;justify-content:center;
+}
+#bulkBar.show{display:flex}
+#bulkBar .cnt{font-size:12px;font-weight:700;color:var(--gold);margin-right:4px}
+
+/* ============ source tabs / cold start / hero ============ */
+.src-tabs{display:flex;gap:6px}
+.src-tab{flex:1;padding:10px 8px;border:1px solid var(--line);border-radius:10px;text-align:center;cursor:pointer;transition:all .15s}
+.src-tab:hover{border-color:var(--line2)}
+.src-tab.on{border-color:var(--gold2);background:var(--gold-dim)}
+.src-tab .t{font-size:13px;font-weight:700;color:var(--ink)}
+.src-tab.on .t{color:var(--gold)}
+.src-tab .d{font-size:10.5px;color:var(--ink3);margin-top:3px;line-height:1.5}
+.src-pane{display:none;flex-direction:column;gap:12px}
+.src-pane.on{display:flex}
+.opt-row{display:flex;gap:14px;flex-wrap:wrap}
+.coldstart{margin:14px 0 10px 22px;border:1px dashed var(--line2);border-radius:14px;padding:18px;background:linear-gradient(135deg,rgba(13,148,136,.04),rgba(124,92,222,.03));animation:fadeUp .35s both}
+.cs-title{font-size:13px;font-weight:800;color:var(--gold);margin-bottom:4px;font-family:var(--serif);letter-spacing:.5px}
+.cs-sub{font-size:11.5px;color:var(--ink3);margin-bottom:13px;line-height:1.7}
+.cs-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.cs-cards.compact{margin-top:10px}
+.cs-cards.compact .cs-card{padding:10px 11px}
+.coldstart .add-child-inline{margin-top:10px}
+.cs-card{border:1px solid var(--line);border-radius:11px;padding:13px 12px;text-align:left;background:var(--surface);transition:all .15s;display:flex;flex-direction:column;gap:6px}
+.cs-card:hover{border-color:var(--gold2);transform:translateY(-2px);box-shadow:0 6px 18px rgba(29,51,46,.10)}
+.cs-card .ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.cs-card .t{font-size:12.5px;font-weight:700;color:var(--ink)}
+.cs-card .d{font-size:10.5px;color:var(--ink3);line-height:1.6}
+.cs-manual{margin-top:11px}
+.hero{padding:48px 26px;max-width:760px;margin:0 auto;animation:fadeUp .4s both}
+.hero-logo{display:flex;align-items:center;gap:13px;margin-bottom:8px}
+.hero-title{font-family:var(--serif);font-size:26px;color:var(--gold);font-weight:800;letter-spacing:.5px}
+.hero-sub{font-size:13px;color:var(--ink2);line-height:1.9;margin-bottom:22px}
+.hero .cs-cards{grid-template-columns:repeat(3,1fr)}
+.hero-alt{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
+@media (max-width:820px){ .cs-cards,.hero .cs-cards{grid-template-columns:1fr} .coldstart{margin-left:0} }
+
+/* ============ responsive ============ */
+#backdrop{position:fixed;inset:0;top:var(--topbar-h);z-index:39;background:rgba(29,51,46,.3);display:none}
+@media (max-width:1180px){
+  #inspector{position:fixed;right:0;top:var(--topbar-h);bottom:0;z-index:40;transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.8,.3,1);animation:none;background:var(--bg2);box-shadow:var(--shadow)}
+  #inspector.open{transform:none}
+  .mobile-only.insp-toggle{display:inline-flex}
+  #backdrop.show{display:block}
+}
+@media (max-width:820px){
+  #sidebar{position:fixed;left:0;top:var(--topbar-h);bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s cubic-bezier(.2,.8,.3,1);animation:none;background:var(--bg2);box-shadow:var(--shadow)}
+  #sidebar.open{transform:none}
+  .mobile-only.side-toggle{display:inline-flex}
+  .logo-sub{display:none}
+  #activeKeyWrap{display:none}
+  .btn .btn-txt{display:none}
+  .btn{padding:7px 9px}
+  #nodeFilter{width:110px}
+  #simPanel{flex-direction:column;overflow-y:auto}
+  .sim-col textarea{min-height:150px;flex:none;height:180px}
+  #simResults{overflow:visible}
+  .t-desc{display:none}
+  #topbar{gap:8px;padding:0 10px}
+}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <button class="btn ghost icon mobile-only side-toggle" data-action="toggle-sidebar" title="策略列表">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+  </button>
+  <div class="logo">
+    <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+      <circle cx="13.5" cy="13.5" r="8.5" stroke="#0d9488" stroke-width="2.4"/>
+      <circle cx="13.5" cy="13.5" r="4.5" stroke="#0d9488" stroke-width="1.2" opacity=".5"/>
+      <path d="M20 20 L28 28" stroke="#0d9488" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M10.5 12.5c.6-1.6 2-2.6 3.5-2.7" stroke="#14b8a6" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+    </svg>
+    <div>
+      <div class="logo-name">Holmes Studio</div>
+      <div class="logo-sub">校验规则可视化工作台</div>
+    </div>
+  </div>
+  <div class="topbar-divider"></div>
+  <div id="activeKeyWrap">
+    <span style="font-size:11px;color:var(--ink3)">策略</span>
+    <input id="activeKey" spellcheck="false" title="点击修改策略 Key（同步根节点 nodeKey）">
+  </div>
+  <div class="topbar-spacer"></div>
+  <button id="lintBadge" class="ok" data-action="show-lint" title="配置体检">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 12l2 2 4-5"/><circle cx="12" cy="12" r="9.2"/></svg>
+    <span id="lintBadgeText">体检通过</span>
+  </button>
+  <button class="btn" data-action="open-import" title="导入 JSON / properties">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+    <span class="btn-txt">导入</span>
+  </button>
+  <button class="btn" data-action="open-generate" title="样例 JSON / Java 类 / 字段清单 → 规则骨架">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+    <span class="btn-txt">智能生成</span>
+  </button>
+  <button class="btn" data-action="open-help" title="使用说明">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.2"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2 1-1.2 1.8v.3"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+  </button>
+  <button class="btn primary" data-action="toggle-export" title="导出到 Apollo / properties">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    <span class="btn-txt">导出</span>
+  </button>
+  <button class="btn ghost icon mobile-only insp-toggle" data-action="toggle-inspector" title="节点属性">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
+</header>
+
+<div id="backdrop" data-action="close-drawers"></div>
+
+<div id="layout">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="side-title"><span>校验策略</span><span id="strategyCount" style="color:var(--gold)"></span></div>
+      <input id="strategySearch" placeholder="搜索策略 Key…" spellcheck="false">
+      <div class="side-sort">
+        <select id="strategySort" title="排序">
+          <option value="updated">最近更新</option>
+          <option value="key">按名称</option>
+          <option value="nodes">按节点数</option>
+        </select>
+        <button class="btn sm" data-action="new-strategy" style="flex-shrink:0">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          新建
+        </button>
+      </div>
+    </div>
+    <div id="strategyList"></div>
+    <div class="side-foot">
+      <button class="btn" data-action="export-all-props" style="justify-content:center">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        导出全部 properties
+      </button>
+      <div class="hint">数据保存在本机浏览器（localStorage）。<br>Apollo namespace：<span class="mono" style="color:var(--teal)">holmes</span></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="tabbar">
+      <button class="tab active" data-tab="tree">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v12a2 2 0 0 0 2 2h4M5 10h6"/><rect x="13" y="2" width="8" height="5" rx="1.5"/><rect x="13" y="9" width="8" height="5" rx="1.5"/><rect x="13" y="16" width="8" height="5" rx="1.5"/></svg>
+        规则树 <span class="cnt" id="treeCount">0</span>
+      </button>
+      <button class="tab" data-tab="table">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>
+        表格编辑
+      </button>
+      <button class="tab" data-tab="json">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4C6 4 6 6 6 7v3c0 1-1 2-2 2 1 0 2 1 2 2v3c0 1 0 3 2 3M16 4c2 0 2 2 2 3v3c0 1 1 2 2 2-1 0-2 1-2 2v3c0 1 0 3-2 3"/></svg>
+        JSON 预览
+      </button>
+      <button class="tab" data-tab="sim">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4l14 8-14 8z"/></svg>
+        模拟校验
+      </button>
+      <div id="tabTools">
+        <input id="nodeFilter" placeholder="过滤节点…" spellcheck="false">
+        <button class="btn sm ghost" data-action="undo" id="undoBtn" title="撤销 (Ctrl+Z)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 7"/></svg>
+        </button>
+        <button class="btn sm ghost" data-action="redo" id="redoBtn" title="重做 (Ctrl+Y)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M21 13a9 9 0 1 1-3-7.7L21 7"/></svg>
+        </button>
+        <button class="btn sm ghost" data-action="expand-all" title="全部展开">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 8l5 5 5-5M7 3l5 5 5-5" opacity=".5"/><path d="M7 13l5 5 5-5"/></svg>
+        </button>
+        <button class="btn sm ghost" data-action="collapse-all" title="全部折叠">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16l5-5 5 5M7 21l5-5 5 5" opacity=".5"/><path d="M7 11l5-5 5 5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <section class="panel active" id="treePanel">
+      <div class="tree-wrap" id="treeWrap"></div>
+      <div id="lintStrip" class="hidden">
+        <div class="lint-head" data-action="toggle-lint-list">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span id="lintSummary">配置体检</span>
+          <span style="flex:1"></span>
+          <span style="font-size:11px;color:var(--ink4)">点击问题定位节点</span>
+        </div>
+        <div id="lintList"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="tablePanel">
+      <div class="tbl-toolbar">
+        <button class="btn sm primary" data-action="tbl-add">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          添加字段
+        </button>
+        <button class="btn sm" data-action="tbl-bulk">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg>
+          批量粘贴
+        </button>
+        <input id="tblFilter" placeholder="过滤字段…" spellcheck="false">
+        <span class="hint">所有修改即时生效 · 勾选行可批量操作 · 点 ⌖ 在规则树中定位 · 支持对象嵌套（缩进显示）</span>
+      </div>
+      <div id="tableWrap"></div>
+      <div id="bulkBar">
+        <span class="cnt" id="bulkCnt">已选 0 项</span>
+        <button class="btn sm" data-action="bulk-req">设为必填</button>
+        <button class="btn sm" data-action="bulk-null">允许为空</button>
+        <button class="btn sm" data-action="bulk-alarm-on">开启告警</button>
+        <button class="btn sm" data-action="bulk-alarm-off">关闭告警</button>
+        <button class="btn sm" data-action="bulk-enable">启用校验</button>
+        <button class="btn sm" data-action="bulk-disable">停用校验</button>
+        <button class="btn sm danger" data-action="bulk-del">删除</button>
+        <button class="btn sm ghost" data-action="bulk-clear">取消选择</button>
+      </div>
+    </section>
+
+    <section class="panel" id="jsonPanel">
+      <div class="json-toolbar">
+        <label class="check-label"><input type="checkbox" id="prettyToggle" checked> 格式化</label>
+        <label class="check-label"><input type="checkbox" id="leanToggle" checked> 精简导出（去除空字符串 / 空列表）</label>
+        <span class="spacer"></span>
+        <button class="btn sm" data-action="copy-apollo">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          复制 Apollo Value
+        </button>
+        <button class="btn sm" data-action="download-json">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+          下载 .json
+        </button>
+      </div>
+      <div class="json-section-title">APOLLO VALUE · <span class="mono" id="jsonKeyLabel" style="color:var(--teal)"></span></div>
+      <div class="code-box" id="jsonBox" style="flex:1;min-height:120px"></div>
+      <div class="json-section-title">PROPERTIES 行（本地 holmes.properties）</div>
+      <div class="code-box" id="propsBox" style="max-height:120px;flex-shrink:0"></div>
+    </section>
+
+    <section class="panel" id="simPanel">
+      <div class="sim-col">
+        <div class="sim-head">
+          <span class="title">模拟入参 JSON</span>
+          <button class="btn sm" data-action="gen-sample">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4M13 3l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5z"/></svg>
+            生成示例
+          </button>
+          <button class="btn sm primary" data-action="run-sim">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 4l14 8-14 8z"/></svg>
+            运行校验
+          </button>
+        </div>
+        <textarea id="simInput" spellcheck="false" placeholder='以根节点子节点 Key 为顶层字段，例如 {"book": {"name": "书名", "price": 10}}'></textarea>
+        <div class="sim-note">按框架执行器语义在浏览器内复演：空值 / 默认值 / 正则 / 长度 / 范围 / 枚举 / 集合大小 / 对象递归。SpEL 表达式需要 JVM，仅列出提示、不参与判定。</div>
+      </div>
+      <div class="sim-col">
+        <div class="sim-head"><span class="title">校验报告</span><span id="simMeta" style="font-size:11px;color:var(--ink4)"></span></div>
+        <div id="simResults"><div class="sim-placeholder">点击「运行校验」查看结果<br>异常模式（holmes.alarm.switch=false）下红色条目会抛出 HolmesException<br>告警模式（默认）下全部条目仅记录日志 / 推送告警</div></div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="inspector"></aside>
+</div>
+
+<div id="exportPop">
+  <button class="pop-item" data-action="copy-apollo">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    <span>复制当前策略 Apollo Value<span class="sub">粘贴到 holmes namespace 对应 key 的 value</span></span>
+  </button>
+  <button class="pop-item" data-action="copy-key">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4.5"/><path d="M11 12l9-9m-3 3l3 3"/></svg>
+    <span>复制策略 Key</span>
+  </button>
+  <button class="pop-item" data-action="download-json">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+    <span>下载当前策略 .json</span>
+  </button>
+  <div class="pop-sep"></div>
+  <button class="pop-item" data-action="copy-all-props">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    <span>复制全部 properties<span class="sub">所有策略合并为 key=value 行</span></span>
+  </button>
+  <button class="pop-item" data-action="export-all-props">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+    <span>下载 holmes.properties</span>
+  </button>
+  <div class="pop-sep"></div>
+  <label class="check-label pop-check"><input type="checkbox" id="leanTogglePop" checked> 精简导出（去除空字符串 / 空列表）</label>
+</div>
+
+<div id="quickAdd"></div>
+
+<div id="modalBackdrop"></div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   Holmes Studio — 校验规则可视化工作台
+   模型与 cn.promptness.holmes.core.pojo.StrategyNode / Strategy / Alarm 对齐
+   ================================================================ */
+
+/* ---------- 常量 ---------- */
+const TYPES = {
+  ROOT:        {cn:"根节点", color:"#0f766e", container:true},
+  DOMAIN:      {cn:"对象",   color:"#7c5cde", container:true},
+  ARRAY:       {cn:"集合",   color:"#db2777", container:true},
+  STRING:      {cn:"字符串", color:"#15803d"},
+  INTEGER:     {cn:"整数",   color:"#2563eb"},
+  LONG:        {cn:"长整数", color:"#0284c7"},
+  DOUBLE:      {cn:"浮点数", color:"#0e7490"},
+  BIG_DECIMAL: {cn:"高精度", color:"#65a30d"},
+  DATE:        {cn:"日期",   color:"#ea580c"},
+  BOOLEAN:     {cn:"布尔",   color:"#c026d3"},
+  ENUM:        {cn:"枚举",   color:"#b45309"},
+};
+const NUMERIC = ["INTEGER","LONG","DOUBLE","BIG_DECIMAL"];
+const HAS_RANGE = t => t==="STRING"||NUMERIC.includes(t)||t==="DATE"||t==="ARRAY";
+const HAS_SPEL = t => t==="ROOT"||t==="DOMAIN"||t==="ARRAY";
+const STORE_KEY = "holmes-studio-v1";
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let _uid = 0;
+const uid = () => "n" + (++_uid) + "_" + Math.random().toString(36).slice(2,7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const lowerFirst = s => s ? s[0].toLowerCase()+s.slice(1) : s;
+const fmtDate = ms => { const d=new Date(Number(ms)); if(isNaN(d)) return String(ms); const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const msToLocal = ms => { const d=new Date(Number(ms)); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+/* ---------- 节点工厂 ---------- */
+function newAlarm(type){
+  const a = {open:true, allowNull:false};
+  if (HAS_RANGE(type)) { /* 阈值默认不限制（不写入） */ }
+  if (type==="STRING") a.pattern = "";
+  if (type==="ENUM"||type==="BOOLEAN") a.enumStrategyList = [];
+  if (type==="ARRAY"||type==="DOMAIN") a.spElExpressionList = [];
+  return a;
+}
+function newStrategy(type){
+  const s = {open:true, valueType:type, description:"", allowNull:false};
+  if (type==="STRING"){ s.defaultValue=""; s.pattern=""; }
+  if (NUMERIC.includes(type)) s.defaultValue=0;
+  if (type==="DATE") s.defaultValue=-28800000;
+  if (type==="BOOLEAN") s.defaultValue=false;
+  if (type==="ENUM") s.enumStrategyList=[];
+  if (HAS_SPEL(type)) s.spElExpressionList=[];
+  if (type!=="ROOT") s.alarm = newAlarm(type);
+  return s;
+}
+function newNode(key, type){
+  return {_id:uid(), nodeKey:key, strategy:newStrategy(type), strategyNodeList:TYPES[type].container?[]:undefined};
+}
+function assignIds(node){
+  if(!node || typeof node!=="object") return node;
+  node._id = uid();
+  if(Array.isArray(node.strategyNodeList)) node.strategyNodeList.forEach(assignIds);
+  return node;
+}
+function ensureIds(node){
+  if(!node || typeof node!=="object") return;
+  if(!node._id) node._id = uid();
+  if(Array.isArray(node.strategyNodeList)) node.strategyNodeList.forEach(ensureIds);
+}
+function makeRoot(key){
+  const r = newNode(key,"ROOT");
+  r.strategy.description = "";
+  return r;
+}
+
+/* ---------- 序列化（对齐 Jackson NON_NULL） ---------- */
+function cleanNode(node, lean){
+  if(!node) return undefined;
+  const out = {};
+  if(node.nodeKey !== undefined && node.nodeKey !== null) out.nodeKey = node.nodeKey;
+  if(node.strategy) out.strategy = cleanStrategy(node.strategy, lean);
+  if(Array.isArray(node.strategyNodeList) && node.strategyNodeList.length)
+    out.strategyNodeList = node.strategyNodeList.map(n=>cleanNode(n,lean)).filter(Boolean);
+  else if(Array.isArray(node.strategyNodeList) && !lean)
+    out.strategyNodeList = [];
+  return out;
+}
+function cleanStrategy(s, lean){
+  const out = {};
+  for(const [k,v] of Object.entries(s)){
+    if(k.startsWith("_") || v===undefined || v===null) continue;
+    if(k==="alarm"){ const a=cleanStrategy(v,lean); if(Object.keys(a).length||!lean) out.alarm=a; continue; }
+    if(Array.isArray(v)){ if(v.length||!lean) out[k]=v.filter(x=>x!==undefined&&x!==null); continue; }
+    if(typeof v==="string" && v==="" && lean) continue;
+    out[k]=v;
+  }
+  return out;
+}
+const toJSON = (node, lean, pretty) => JSON.stringify(cleanNode(node,lean), null, pretty?2:0);
+
+/* ---------- 状态 ---------- */
+let state = { strategies:[], activeId:null, selectedId:null, tab:"tree", expanded:{}, filter:"", search:"", sort:"updated", lean:true, pretty:true, lintOpen:false };
+let undoStack = [], redoStack = [], lastEditTag = null, lastEditTime = 0, treeAnimPending = true;
+
+/* ---------- 渲染合并：键入触发的多个局部渲染合并到同一帧，避免每键全量重绘 ---------- */
+const pendingRenders = new Set();
+let renderFrame = 0, renderTimer = 0;
+function flushRenders(){
+  if(renderFrame){ cancelAnimationFrame(renderFrame); renderFrame = 0; }
+  if(renderTimer){ clearTimeout(renderTimer); renderTimer = 0; }
+  if(!pendingRenders.size) return;
+  const batch = [...pendingRenders];
+  pendingRenders.clear();
+  for(const f of batch) f();
+}
+function queueRender(...fns){
+  for(const f of fns) pendingRenders.add(f);
+  if(renderFrame || renderTimer) return;
+  renderFrame = requestAnimationFrame(flushRenders);
+  // 后台标签页rAF会被暂停，定时器兜底保证渲染最终落地
+  renderTimer = setTimeout(flushRenders, 32);
+}
+let saveTimer = 0;
+function saveSoon(){
+  if(saveTimer) return;
+  saveTimer = setTimeout(()=>{ saveTimer = 0; save(); }, 250);
+}
+
+function save(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({strategies:state.strategies, activeId:state.activeId, lean:state.lean}));
+  }catch(e){ /* 隐私模式等场景忽略 */ }
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(Array.isArray(d.strategies) && d.strategies.length){
+        state.strategies = d.strategies;
+        state.strategies.forEach(s=>ensureIds(s.root));
+        state.activeId = d.activeId && state.strategies.some(s=>s.id===d.activeId) ? d.activeId : state.strategies[0].id;
+        state.lean = d.lean !== false;
+        return;
+      }
+    }
+  }catch(e){ /* 损坏数据回落到种子 */ }
+  seed();
+}
+function seed(){
+  const inRoot = {"nodeKey":"inGetBook","strategy":{"description":"","open":true,"valueType":"ROOT"},"strategyNodeList":[{"nodeKey":"book","strategy":{"alarm":{"allowNull":false,"open":true,"spElExpressionList":[]},"allowNull":false,"description":"","open":true,"spElExpressionList":[],"valueType":"DOMAIN"},"strategyNodeList":[{"nodeKey":"name","strategy":{"alarm":{"allowNull":false,"maxLength":0,"minLength":0,"open":true,"pattern":"","spElExpressionList":[]},"allowNull":false,"defaultValue":"","description":"","maxLength":0,"minLength":0,"open":true,"pattern":"","spElExpressionList":[],"valueType":"STRING"}},{"nodeKey":"price","strategy":{"alarm":{"allowNull":false,"maxLength":0,"minLength":0,"open":true},"allowNull":false,"defaultValue":0,"description":"","maxLength":0,"minLength":0,"open":true,"valueType":"INTEGER"}},{"nodeKey":"number","strategy":{"alarm":{"allowNull":false,"maxLength":0,"minLength":0,"open":true},"allowNull":false,"defaultValue":0,"description":"","maxLength":0,"minLength":0,"open":true,"valueType":"INTEGER"}},{"nodeKey":"id","strategy":{"alarm":{"allowNull":false,"maxLength":0,"minLength":0,"open":true},"allowNull":false,"defaultValue":0,"description":"","maxLength":0,"minLength":0,"open":true,"valueType":"LONG"}}]}]};
+  const outRoot = clone(inRoot);
+  outRoot.nodeKey = "outGetBook";
+  outRoot.strategyNodeList[0].nodeKey = "outGetBook";
+  const now = Date.now();
+  state.strategies = [
+    {id:uid(), key:"inGetBook", root:assignIds(inRoot), updatedAt:now, note:"示例 · getBook 入参"},
+    {id:uid(), key:"outGetBook", root:assignIds(outRoot), updatedAt:now-1000, note:"示例 · getBook 出参"},
+  ];
+  state.activeId = state.strategies[0].id;
+}
+const active = () => state.strategies.find(s=>s.id===state.activeId) || null;
+
+function walk(node, fn, parent=null, path=[]){
+  if(!node) return;
+  const p = [...path, node.nodeKey ?? "?"];
+  fn(node, parent, p);
+  (node.strategyNodeList||[]).forEach(c=>walk(c, fn, node, p));
+}
+function findNode(id){
+  const s = active(); if(!s) return null;
+  let hit=null;
+  walk(s.root, (n,parent,path)=>{ if(n._id===id) hit={node:n,parent,path}; });
+  return hit;
+}
+function countNodes(root){ let n=0; walk(root,()=>n++); return n; }
+function touch(s){ (s||active()).updatedAt = Date.now(); }
+
+function pushUndo(tag){
+  const now = Date.now();
+  if(tag && tag===lastEditTag && now-lastEditTime<900){ lastEditTime=now; return; }
+  lastEditTag = tag; lastEditTime = now;
+  undoStack.push(JSON.stringify({strategies:state.strategies, activeId:state.activeId, selectedId:state.selectedId}));
+  if(undoStack.length>60) undoStack.shift();
+  redoStack = [];
+}
+function restoreSnapshot(raw){
+  const d = JSON.parse(raw);
+  state.strategies = d.strategies;
+  // 快照里已带 _id，仅给缺失的补 id，保持选中 / 展开状态可用
+  state.strategies.forEach(s=>ensureIds(s.root));
+  state.activeId = d.activeId && state.strategies.some(s=>s.id===d.activeId) ? d.activeId : (state.strategies[0]?.id ?? null);
+  state.selectedId = d.selectedId && findNode(d.selectedId) ? d.selectedId : null;
+  save(); renderAll();
+}
+function doUndo(){
+  if(!undoStack.length) return toast("没有可撤销的操作","info");
+  redoStack.push(JSON.stringify({strategies:state.strategies, activeId:state.activeId, selectedId:state.selectedId}));
+  restoreSnapshot(undoStack.pop());
+  lastEditTag=null;
+  toast("已撤销","success");
+}
+function doRedo(){
+  if(!redoStack.length) return toast("没有可重做的操作","info");
+  undoStack.push(JSON.stringify({strategies:state.strategies, activeId:state.activeId, selectedId:state.selectedId}));
+  restoreSnapshot(redoStack.pop());
+  lastEditTag=null;
+  toast("已重做","success");
+}
+function mutate(fn, tag){
+  pushUndo(tag);
+  fn();
+  touch(); save(); renderAll();
+}
+
+/* ---------- 体检 lint ---------- */
+function lintStrategy(s){
+  const issues = [];
+  const add = (level,node,path,msg)=>issues.push({level, id:node?node._id:null, path:path.join(" / "), msg});
+  if(!s.root) return issues;
+  if(s.root.strategy?.valueType!=="ROOT") add("error",s.root,[s.root.nodeKey],"根节点 valueType 必须为 ROOT");
+  if(s.root.nodeKey!==s.key) add("warn",s.root,[s.root.nodeKey],`根节点 nodeKey 与策略 Key「${s.key}」不一致`);
+  walk(s.root,(node,parent,path)=>{
+    const st = node.strategy||{};
+    const t = st.valueType;
+    if(!node.nodeKey || !String(node.nodeKey).trim()) add("error",node,path,"nodeKey 不能为空");
+    if(parent){
+      const sibs = (parent.strategyNodeList||[]).filter(x=>x!==node && x.nodeKey===node.nodeKey);
+      if(sibs.length) add("error",node,path,`同级存在重复 nodeKey「${node.nodeKey}」（Map 覆盖，后者生效）`);
+      if(parent.strategy?.valueType==="ARRAY" && node.nodeKey!==parent.nodeKey)
+        add("error",node,path,`ARRAY 子节点 nodeKey 必须与父节点「${parent.nodeKey}」一致，否则集合元素不会被校验`);
+    }
+    if(st.pattern){
+      try{ new RegExp(st.pattern); }catch(e){ add("error",node,path,`正则表达式无法编译：${st.pattern}`); }
+    }
+    if(st.minLength!=null && st.maxLength!=null && Number(st.minLength)>Number(st.maxLength))
+      add("error",node,path,`最小值 ${st.minLength} 大于最大值 ${st.maxLength}，任何值都无法通过`);
+    if(st.open!==false && HAS_RANGE(t) && st.maxLength===0 && t!=="DATE")
+      add("warn",node,path,`上限为 0 会真实生效（${t==="STRING"?"任何非空字符串":t==="ARRAY"?"任何非空集合":"任何大于 0 的值"}都会失败）。想不限制请留空`);
+    if(t==="ENUM" && st.open!==false && !(st.enumStrategyList||[]).length)
+      add("warn",node,path,"ENUM 节点未配置枚举值列表，枚举校验将被跳过");
+    if(st.allowNull===false && st.defaultValue!==undefined && st.defaultValue!=="" && t!=="ROOT")
+      add("info",node,path,"allowNull=false 时 defaultValue 不参与判定（仅 allowNull=true 时用于识别默认值）");
+    if(t==="DOMAIN" && st.open!==false && !(node.strategyNodeList||[]).length)
+      add("warn",node,path,"DOMAIN 节点没有子字段规则，对象内部不会被校验");
+    if(t==="ARRAY" && !(node.strategyNodeList||[]).length)
+      add("warn",node,path,"ARRAY 节点缺少同名子节点，集合元素不会被校验");
+    (st.spElExpressionList||[]).forEach(x=>{ if(!String(x).trim()) add("warn",node,path,"存在空白 SpEL 表达式"); });
+    if(!HAS_SPEL(t) && (st.spElExpressionList||[]).length)
+      add("info",node,path,`${t} 执行器不会执行节点 SpEL（仅 ROOT / DOMAIN / ARRAY 支持）`);
+    if(st.alarm?.pattern){
+      try{ new RegExp(st.alarm.pattern); }catch(e){ add("error",node,path,`告警正则无法编译：${st.alarm.pattern}`); }
+    }
+  });
+  return issues;
+}
+const issueCount = s => { const i=lintStrategy(s); return {e:i.filter(x=>x.level==="error").length, w:i.filter(x=>x.level==="warn").length, all:i.length}; };
+
+/* ---------- 导入解析 ---------- */
+function parseImport(text){
+  text = text.trim();
+  const entries = [], errors = [];
+  if(!text) return {entries, errors};
+  // 整体 JSON（单节点或数组）
+  if(text.startsWith("{")||text.startsWith("[")){
+    try{
+      const d = JSON.parse(text);
+      const arr = Array.isArray(d)?d:[d];
+      arr.forEach((n,i)=>{
+        if(n && n.nodeKey && n.strategy) entries.push({key:n.nodeKey, root:n});
+        else errors.push(`JSON 第 ${i+1} 项缺少 nodeKey / strategy`);
+      });
+      return {entries, errors};
+    }catch(e){ errors.push("JSON 解析失败："+e.message); return {entries,errors}; }
+  }
+  // properties：key=json，值可跨行
+  const lines = text.split(/\r?\n/);
+  let cur = null;
+  const flush = ()=>{
+    if(!cur) return;
+    try{
+      const n = JSON.parse(cur.val);
+      if(n && n.nodeKey && n.strategy) entries.push({key:cur.key, root:n});
+      else errors.push(`「${cur.key}」缺少 nodeKey / strategy`);
+    }catch(e){ errors.push(`「${cur.key}」JSON 解析失败：${e.message}`); }
+    cur = null;
+  };
+  for(const line of lines){
+    const t = line.trim();
+    if(!t || t.startsWith("#") || t.startsWith("!")) continue;
+    const m = t.match(/^([\w.\-]+)\s*[=:]\s*(.*)$/);
+    if(m && (m[2].startsWith("{")||m[2]==="")){ flush(); cur = {key:m[1], val:m[2]}; }
+    else if(cur) cur.val += t;
+    else errors.push(`无法识别的行：${t.slice(0,60)}…`);
+  }
+  flush();
+  return {entries, errors};
+}
+function importEntries(entries){
+  mutate(()=>{
+    for(const {key, root} of entries){
+      root.nodeKey = key;
+      assignIds(root);
+      const exist = state.strategies.find(s=>s.key===key);
+      if(exist){ exist.root = root; exist.updatedAt = Date.now(); exist.note = "导入覆盖"; }
+      else state.strategies.push({id:uid(), key, root, updatedAt:Date.now(), note:"导入"});
+      state.expanded = {};
+    }
+    const last = state.strategies.find(s=>s.key===entries[entries.length-1].key);
+    if(last){ state.activeId = last.id; state.selectedId = null; }
+  });
+}
+
+/* ---------- Java 类解析 ---------- */
+function parseJava(src){
+  const warnings = [];
+  let code = src.replace(/\/\*[\s\S]*?\*\//g,"").replace(/\/\/[^\n]*/g,"").replace(/@\w+(\([^)]*\))?/g," ");
+  const classes = {}, enums = {};
+  // enum
+  const enumRe = /\benum\s+(\w+)\s*\{([^}]*)\}/g;
+  let m;
+  while((m = enumRe.exec(code))){
+    const body = m[2].split(";")[0];
+    const consts = body.split(",").map(x=>x.trim().match(/^(\w+)/)?.[1]).filter(Boolean);
+    enums[m[1]] = consts;
+  }
+  // class（含 extends）
+  const classRe = /\bclass\s+(\w+)(?:\s+extends\s+(\w+))?\s*(?:implements\s+[\w.,\s<>]+?)?\{/g;
+  while((m = classRe.exec(code))){
+    const name = m[1], parent = m[2];
+    let depth = 1, i = classRe.lastIndex;
+    while(i < code.length && depth > 0){
+      if(code[i]==="{") depth++;
+      else if(code[i]==="}") depth--;
+      i++;
+    }
+    const body = code.slice(classRe.lastIndex, i-1);
+    const fields = [];
+    const fieldRe = /(?<=^|[;{}\n])\s*(?:(?:private|protected|public|final|transient|volatile|static)\s+)*([\w.$]+(?:\s*<[^;={}()]*>)?(?:\s*\[\s*\])?)\s+(\w+)\s*(?:=[^;{}()]*)?;/g;
+    let f;
+    while((f = fieldRe.exec(body))){
+      const decl = f[0];
+      if(/\bstatic\b/.test(decl.split(f[1])[0])) continue;
+      if(/\b(class|interface|enum|return|new)\b/.test(f[1])) continue;
+      fields.push({type:f[1].replace(/\s+/g,""), name:f[2]});
+    }
+    classes[name] = {name, parent, fields};
+  }
+  // 继承字段合并
+  for(const c of Object.values(classes)){
+    let p = c.parent, guard = 0;
+    while(p && classes[p] && guard++ < 10){
+      for(const pf of classes[p].fields) if(!c.fields.some(f=>f.name===pf.name)) c.fields.push({...pf, inherited:true});
+      p = classes[p].parent;
+    }
+  }
+  return {classes, enums, warnings};
+}
+const JAVA_PRIMITIVE = {
+  "String":"STRING","CharSequence":"STRING",
+  "Integer":"INTEGER","int":"INTEGER",
+  "Long":"LONG","long":"LONG",
+  "Double":"DOUBLE","double":"DOUBLE","Float":"DOUBLE","float":"DOUBLE",
+  "BigDecimal":"BIG_DECIMAL","BigInteger":"BIG_DECIMAL",
+  "Date":"DATE","Boolean":"BOOLEAN","boolean":"BOOLEAN",
+};
+function buildNodeFromJava(key, javaType, ctx, depth, trail){
+  const {classes, enums, warnings} = ctx;
+  const generic = javaType.match(/^(List|Set|Collection|ArrayList|HashSet|LinkedList)<(.+)>$/);
+  const arrayM = javaType.match(/^(.+)\[\]$/);
+  if(generic || arrayM){
+    const inner = generic ? generic[2].split(",")[0].trim() : arrayM[1];
+    const node = newNode(key,"ARRAY");
+    node.strategyNodeList = [buildNodeFromJava(key, inner, ctx, depth+1, trail)];
+    return node;
+  }
+  if(/^(Map|HashMap|TreeMap|LinkedHashMap)</.test(javaType) || javaType==="Map"){
+    warnings.push(`字段 ${key}：Map 类型框架暂不支持逐 Key 校验，已按 DOMAIN 处理（可用 SpEL 自定义）`);
+    return newNode(key,"DOMAIN");
+  }
+  if(JAVA_PRIMITIVE[javaType]){
+    if(javaType==="Float"||javaType==="float") warnings.push(`字段 ${key}：Float 已映射为 DOUBLE，请确认执行器兼容`);
+    return newNode(key, JAVA_PRIMITIVE[javaType]);
+  }
+  if(javaType==="LocalDateTime"||javaType==="LocalDate"||javaType==="Instant"){
+    warnings.push(`字段 ${key}：${javaType} 框架 DATE 执行器仅支持 java.util.Date，已按 DATE 生成，请确认`);
+    return newNode(key,"DATE");
+  }
+  if(enums[javaType]){
+    const node = newNode(key,"ENUM");
+    node.strategy.enumStrategyList = [...enums[javaType]];
+    node.strategy.description = javaType;
+    return node;
+  }
+  if(classes[javaType]){
+    if(depth > 6 || trail.includes(javaType)){
+      warnings.push(`字段 ${key}：${trail.includes(javaType)?"检测到循环引用":"嵌套超过 6 层"}（${[...trail,javaType].join(" → ")}），已生成空 DOMAIN，请手动补充`);
+      const n = newNode(key,"DOMAIN"); n.strategy.description = javaType; return n;
+    }
+    const node = newNode(key,"DOMAIN");
+    node.strategy.description = javaType;
+    node.strategyNodeList = classes[javaType].fields.map(f=>buildNodeFromJava(f.name, f.type, ctx, depth+1, [...trail, javaType]));
+    return node;
+  }
+  warnings.push(`字段 ${key}：类型 ${javaType} 未在粘贴的代码中定义，已生成空 DOMAIN，请补充类定义或手动调整`);
+  const n = newNode(key,"DOMAIN"); n.strategy.description = javaType; return n;
+}
+function generateFromJava(opts){
+  const {key, className, direction, paramName, ctx} = opts;
+  const root = makeRoot(key);
+  if(direction==="in"){
+    root.strategyNodeList = [buildNodeFromJava(paramName||lowerFirst(className), className, ctx, 0, [])];
+  }else{
+    root.strategyNodeList = [buildNodeFromJava(key, className, ctx, 0, [])];
+  }
+  return root;
+}
+
+/* ---------- 模拟校验（复演执行器语义） ---------- */
+function simulate(root, input){
+  const errors = [], alarms = [], skips = [];
+  const err = (path,msg)=>errors.push({path,msg});
+  const alm = (path,msg)=>alarms.push({path,msg});
+  const defaultEquals = (st, val) => {
+    const dv = st.defaultValue;
+    if(dv===undefined||dv===null) return false;
+    const t = st.valueType;
+    if(NUMERIC.includes(t)) return Number(val)===Number(dv);
+    if(t==="BOOLEAN") return val === (String(dv)==="true");
+    if(t==="DATE") return toMs(val)===Number(dv);
+    return val === dv;
+  };
+  const toMs = v => { if(v==null) return NaN; if(typeof v==="number") return v; const t=Date.parse(v); return isNaN(t)?NaN:t; };
+  function preValid(val, node, path){
+    const st = node.strategy||{};
+    let skip = false;
+    if(st.open===false) skip = true;
+    else if(st.allowNull===true && (val==null || defaultEquals(st,val))) skip = true;
+    else if(val==null){ err(path, `${node.nodeKey}参数值为空！`); skip = true; }
+    const al = st.alarm;
+    if(al && al.open===true && al.allowNull===false && val==null)
+      alm(path, `${node.nodeKey}参数值为空！`);
+    return skip;
+  }
+  function rangeCheck(val, node, path, size, label){
+    const st = node.strategy||{};
+    if(st.minLength!=null && size < Number(st.minLength)) err(path, label.min.replace("%v",size));
+    if(st.maxLength!=null && size > Number(st.maxLength)) err(path, label.max.replace("%v",size));
+    const al = st.alarm;
+    if(al && al.open===true){
+      if(al.minLength!=null && size < Number(al.minLength)) alm(path, label.amin.replace("%v",size));
+      if(al.maxLength!=null && size > Number(al.maxLength)) alm(path, label.amax.replace("%v",size));
+    }
+  }
+  function collectSpel(node, path){
+    const st = node.strategy||{};
+    (st.spElExpressionList||[]).forEach(x=>x.trim()&&skips.push({path,msg:`SpEL 需在 JVM 执行：${x}`}));
+    (st.alarm?.spElExpressionList||[]).forEach(x=>x.trim()&&skips.push({path,msg:`告警 SpEL 需在 JVM 执行：${x}`}));
+  }
+  function valid(val, node, path){
+    if(!node) return; // 未配置规则的字段直接跳过（同 HolmesHandler）
+    const st = node.strategy||{};
+    const t = st.valueType;
+    if(preValid(val, node, path)) return;
+    const al = st.alarm;
+    if(t==="STRING"){
+      const s = String(val);
+      if(st.pattern){ let ok=false; try{ ok=new RegExp("^(?:"+st.pattern+")$").test(s);}catch(e){ err(path,`正则无法编译：${st.pattern}`);} if(!ok) err(path,`${node.nodeKey}参数值[${s}]正则匹配失败`); }
+      rangeCheck(val,node,path,s.length,{min:`${node.nodeKey}参数值[${s}]字符串最小长度不合法`,max:`${node.nodeKey}参数值[${s}]字符串最大长度不合法`,amin:`${node.nodeKey}参数值[${s}]字符串最小长度告警`,amax:`${node.nodeKey}参数值[${s}]字符串最大长度告警`});
+      if(al && al.open===true && al.pattern){ let ok=false; try{ok=new RegExp("^(?:"+al.pattern+")$").test(s);}catch(e){} if(!ok) alm(path,`${node.nodeKey}参数值[${s}]正则匹配告警`); }
+    }
+    else if(NUMERIC.includes(t)){
+      const n = Number(val);
+      if(isNaN(n)){ err(path,`${node.nodeKey}参数值[${val}]不是合法数字`); return; }
+      rangeCheck(val,node,path,n,{min:`${node.nodeKey}参数值[${n}]最小值范围不合法！`,max:`${node.nodeKey}参数值[${n}]最大值范围不合法！`,amin:`${node.nodeKey}参数值[${n}]最小值范围告警！`,amax:`${node.nodeKey}参数值[${n}]最大值范围告警！`});
+    }
+    else if(t==="DATE"){
+      const ms = toMs(val);
+      if(isNaN(ms)){ err(path,`${node.nodeKey}参数值[${val}]不是合法时间（毫秒时间戳或可解析日期字符串）`); return; }
+      rangeCheck(val,node,path,ms,{min:`${node.nodeKey}参数值[${fmtDate(ms)}]最小值范围不合法！`,max:`${node.nodeKey}参数值[${fmtDate(ms)}]最大值范围不合法！`,amin:`${node.nodeKey}参数值[${fmtDate(ms)}]最小值范围告警！`,amax:`${node.nodeKey}参数值[${fmtDate(ms)}]最大值范围告警！`});
+    }
+    else if(t==="ENUM"){
+      const list = st.enumStrategyList||[];
+      if(list.length && !list.includes(String(val))) err(path,`${node.nodeKey}参数值[${val}]枚举值不合法`);
+      if(al && al.open===true && (al.enumStrategyList||[]).length && !al.enumStrategyList.includes(String(val)))
+        alm(path,`${node.nodeKey}参数值[${val}]枚举值告警`);
+    }
+    else if(t==="BOOLEAN"){
+      if(al && al.open===true && (al.enumStrategyList||[]).length && !al.enumStrategyList.includes(String(val).toLowerCase()))
+        alm(path,`${node.nodeKey}参数值[${val}]告警`);
+    }
+    else if(t==="ARRAY"){
+      if(!Array.isArray(val)){ err(path,`${node.nodeKey}期望集合（JSON 数组），实际为 ${typeof val}`); return; }
+      rangeCheck(val,node,path,val.length,{min:`${node.nodeKey}集合最小容量不合法`,max:`${node.nodeKey}集合最大容量不合法`,amin:`${node.nodeKey}集合最小容量告警`,amax:`${node.nodeKey}集合最大容量告警`});
+      collectSpel(node,path);
+      const inner = (node.strategyNodeList||[]).find(c=>c.nodeKey===node.nodeKey);
+      val.forEach((item,i)=>valid(item, inner, `${path}[${i}]`));
+    }
+    else if(t==="DOMAIN"){
+      collectSpel(node,path);
+      if(typeof val!=="object"||Array.isArray(val)){ err(path,`${node.nodeKey}期望对象，实际为 ${Array.isArray(val)?"数组":typeof val}`); return; }
+      for(const child of node.strategyNodeList||[])
+        valid(val[child.nodeKey] ?? null, child, `${path}.${child.nodeKey}`);
+    }
+  }
+  // ROOT：open=false 整体跳过；SpEL 收集；子节点按参数名匹配，null 参数被切面过滤
+  const rst = root.strategy||{};
+  if(rst.open===false) return {errors,alarms,skips,rootOff:true};
+  (rst.spElExpressionList||[]).forEach(x=>x.trim()&&skips.push({path:root.nodeKey,msg:`ROOT SpEL 需在 JVM 执行：${x}`}));
+  if(typeof input!=="object"||input===null||Array.isArray(input))
+    return {errors:[{path:root.nodeKey,msg:"模拟入参必须是 JSON 对象（顶层 Key = 根节点子节点 Key / 方法参数名）"}],alarms,skips};
+  for(const child of root.strategyNodeList||[]){
+    const v = input[child.nodeKey];
+    if(v==null) continue; // 同 getArguments：null 参数跳过
+    valid(v, child, child.nodeKey);
+  }
+  return {errors,alarms,skips};
+}
+function sampleValue(node, depth){
+  const st = node.strategy||{}; const t = st.valueType;
+  const min = st.minLength!=null?Number(st.minLength):null, max = st.maxLength!=null?Number(st.maxLength):null;
+  if(t==="STRING"){ let s="示例文本"; if(min!=null&&s.length<min) s=s.padEnd(min,"文"); if(max!=null&&max>0) s=s.slice(0,max); return s; }
+  if(NUMERIC.includes(t)){ let v=1; if(min!=null) v=Math.max(v,min); if(max!=null) v=Math.min(v,max); return v; }
+  if(t==="DATE") return Date.now();
+  if(t==="BOOLEAN") return true;
+  if(t==="ENUM") return (st.enumStrategyList||[])[0] ?? "A";
+  if(t==="ARRAY"){
+    const inner=(node.strategyNodeList||[]).find(c=>c.nodeKey===node.nodeKey);
+    const size = Math.max(1, min??1);
+    return Array.from({length:Math.min(size,3)},()=>inner?sampleValue(inner,depth+1):"元素");
+  }
+  if(t==="DOMAIN"){
+    const o={};
+    (node.strategyNodeList||[]).forEach(c=>{ if(depth<8) o[c.nodeKey]=sampleValue(c,depth+1); });
+    return o;
+  }
+  return null;
+}
+function genSample(root){
+  const o={};
+  (root.strategyNodeList||[]).forEach(c=>o[c.nodeKey]=sampleValue(c,0));
+  return JSON.stringify(o,null,2);
+}
+
+/* ---------- JSON 高亮 ---------- */
+function highlightJSON(json){
+  // 先按原文匹配再逐段转义：整体esc会把引号变成&quot;导致字符串正则失配
+  const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}\[\],:]/g;
+  let out = "", last = 0, m;
+  while((m = re.exec(json))){
+    out += esc(json.slice(last, m.index));
+    const [full, str, colon, bool] = m;
+    if(str) out += colon?`<span class="j-key">${esc(str)}</span><span class="j-punc">${esc(colon)}</span>`:`<span class="j-str">${esc(str)}</span>`;
+    else if(bool) out += `<span class="j-bool">${esc(full)}</span>`;
+    else if(full==="null") out += `<span class="j-null">${full}</span>`;
+    else if(/^[{}\[\],:]$/.test(full)) out += `<span class="j-punc">${full}</span>`;
+    else out += `<span class="j-num">${esc(full)}</span>`;
+    last = m.index + full.length;
+  }
+  return out + esc(json.slice(last));
+}
+
+/* ================================================================
+   渲染
+   ================================================================ */
+function renderAll(){
+  renderSidebar(); renderTopbar(); renderTree(); renderInspector(); renderJson(); renderLint(); renderTable();
+  $("#undoBtn").disabled = !undoStack.length;
+  $("#redoBtn").disabled = !redoStack.length;
+}
+
+function renderTopbar(){
+  const s = active();
+  const keyInput = $("#activeKey");
+  if(document.activeElement!==keyInput) keyInput.value = s ? s.key : "";
+  keyInput.disabled = !s;
+  const badge = $("#lintBadge"), txt = $("#lintBadgeText");
+  if(!s){ badge.className="ok"; txt.textContent="体检通过"; return; }
+  const c = issueCount(s);
+  if(c.e){ badge.className="err"; txt.textContent=`${c.e} 个错误`; }
+  else if(c.w){ badge.className="warn"; txt.textContent=`${c.w} 个提醒`; }
+  else { badge.className="ok"; txt.textContent="体检通过"; }
+}
+
+function renderSidebar(){
+  const list = $("#strategyList");
+  $("#strategyCount").textContent = state.strategies.length ? `${state.strategies.length} 条` : "";
+  let arr = [...state.strategies];
+  if(state.search) arr = arr.filter(s=>s.key.toLowerCase().includes(state.search.toLowerCase()));
+  if(state.sort==="key") arr.sort((a,b)=>a.key.localeCompare(b.key));
+  else if(state.sort==="nodes") arr.sort((a,b)=>countNodes(b.root)-countNodes(a.root));
+  else arr.sort((a,b)=>b.updatedAt-a.updatedAt);
+  if(!arr.length){
+    list.innerHTML = `<div class="side-empty">${state.search?"没有匹配的策略":"还没有校验策略"}<br>点击上方「新建」或顶栏「导入 / Java 生成」</div>`;
+    return;
+  }
+  list.innerHTML = arr.map(s=>{
+    const c = issueCount(s), n = countNodes(s.root);
+    const issue = c.e?`<span class="sc-issue">● ${c.e} 错误</span>`:c.w?`<span class="sc-issue w">● ${c.w} 提醒</span>`:"";
+    return `<div class="strategy-card ${s.id===state.activeId?"active":""}" data-action="switch-strategy" data-id="${s.id}">
+      <div class="sc-key">${esc(s.key)}</div>
+      <div class="sc-meta"><span>${n} 节点</span>${issue}${s.note?`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.note)}</span>`:""}</div>
+      <div class="sc-actions">
+        <button data-action="dup-strategy" data-id="${s.id}" title="复制策略">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="del" data-action="del-strategy" data-id="${s.id}" title="删除策略">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function nodeChips(node, issues){
+  const st = node.strategy||{}, t = st.valueType, chips = [];
+  if(st.open===false) chips.push(`<span class="mini-chip off">停用</span>`);
+  else{
+    if(st.allowNull===false && t!=="ROOT") chips.push(`<span class="mini-chip req">必填</span>`);
+    if(t==="STRING" && st.pattern) chips.push(`<span class="mini-chip">正则</span>`);
+    if(HAS_RANGE(t) && (st.minLength!=null||st.maxLength!=null)){
+      const lo = st.minLength!=null?(t==="DATE"?fmtDate(st.minLength):st.minLength):"−∞";
+      const hi = st.maxLength!=null?(t==="DATE"?fmtDate(st.maxLength):st.maxLength):"+∞";
+      const lbl = t==="STRING"?"长度":t==="ARRAY"?"大小":"范围";
+      chips.push(`<span class="mini-chip">${lbl} ${lo}~${hi}</span>`);
+    }
+    if(t==="ENUM") chips.push(`<span class="mini-chip">枚举 ${(st.enumStrategyList||[]).length}</span>`);
+    if((st.spElExpressionList||[]).length) chips.push(`<span class="mini-chip spel">SpEL ${st.spElExpressionList.length}</span>`);
+    if(st.alarm && st.alarm.open===true) chips.push(`<span class="mini-chip alarm">告警</span>`);
+  }
+  const myIssues = issues.filter(i=>i.id===node._id);
+  const e = myIssues.filter(i=>i.level==="error").length, w = myIssues.filter(i=>i.level==="warn").length;
+  if(e) chips.push(`<span class="mini-chip issue">✕ ${e}</span>`);
+  else if(w) chips.push(`<span class="mini-chip issue w">! ${w}</span>`);
+  return chips.join("");
+}
+
+function renderTree(){
+  const wrap = $("#treeWrap");
+  const s = active();
+  $("#treeCount").textContent = s ? countNodes(s.root) : 0;
+  if(!s){
+    wrap.innerHTML = `<div class="hero">
+      <div class="hero-logo">
+        <svg width="40" height="40" viewBox="0 0 32 32" fill="none"><circle cx="13.5" cy="13.5" r="8.5" stroke="#0d9488" stroke-width="2.4"/><circle cx="13.5" cy="13.5" r="4.5" stroke="#0d9488" stroke-width="1.2" opacity=".5"/><path d="M20 20 L28 28" stroke="#0d9488" stroke-width="3.4" stroke-linecap="round"/></svg>
+        <div class="hero-title">从零开始，不需要现成的规则树</div>
+      </div>
+      <div class="hero-sub">把手头已有的任意一种材料丢进来，几秒钟得到一棵可编辑的校验规则树：<br>一段真实请求 / 响应 JSON、一个 Java 实体类、或一份字段清单。之后在规则树或表格里逐项调整，试跑、导出到 Apollo。</div>
+      <div class="cs-cards">
+        <button class="cs-card" data-action="open-generate" data-source="json">
+          <span class="ic" style="background:var(--green-dim);color:var(--green)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4C6 4 6 6 6 7v3c0 1-1 2-2 2 1 0 2 1 2 2v3c0 1 0 3 2 3M16 4c2 0 2 2 2 3v3c0 1 1 2 2 2-1 0-2 1-2 2v3c0 1 0 3-2 3"/></svg></span>
+          <span class="t">粘贴样例 JSON</span><span class="d">自动推断类型，对象属性递归展开，数组推断元素规则</span>
+        </button>
+        <button class="cs-card" data-action="open-generate" data-source="java">
+          <span class="ic" style="background:var(--blue-dim);color:var(--blue)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
+          <span class="t">粘贴 Java 实体类</span><span class="d">含嵌套对象 / List / 枚举 / 继承，自动映射字段类型</span>
+        </button>
+        <button class="cs-card" data-action="open-generate" data-source="fields">
+          <span class="ic" style="background:var(--amber-dim);color:var(--amber)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 10h16M4 14h10M4 18h7"/></svg></span>
+          <span class="t">粘贴字段清单</span><span class="d">每行「字段 类型 描述」，点路径 / 缩进表达对象嵌套</span>
+        </button>
+      </div>
+      <div class="hero-alt">
+        <button class="btn" data-action="new-strategy">＋ 手动新建（含模板）</button>
+        <button class="btn" data-action="open-import">⇩ 导入现有 JSON / properties</button>
+      </div>
+    </div>`;
+    return;
+  }
+  const issues = lintStrategy(s);
+  const filter = state.filter.trim().toLowerCase();
+  const matches = new Set();
+  if(filter){
+    walk(s.root,(n,parent,path)=>{
+      if((n.nodeKey||"").toLowerCase().includes(filter) || (n.strategy?.description||"").toLowerCase().includes(filter)){
+        let cur = n; matches.add(cur._id);
+        // 标记祖先链保证可见
+        walk(s.root,(x)=>{ if((x.strategyNodeList||[]).some(c=>c._id===cur._id)) matches.add(x._id); });
+      }
+    });
+    // 传递闭包：多轮向上标记
+    for(let k=0;k<10;k++) walk(s.root,(x)=>{ if((x.strategyNodeList||[]).some(c=>matches.has(c._id))) matches.add(x._id); });
+  }
+  let html = "", idx = 0;
+  const anim = treeAnimPending; treeAnimPending = false;
+  function row(node, depth, parent){
+    if(filter && !matches.has(node._id)) return;
+    const t = node.strategy?.valueType || "DOMAIN";
+    const meta = TYPES[t] || {cn:t,color:"#5f7a71"};
+    const kids = node.strategyNodeList||[];
+    const isContainer = !!meta.container;
+    const open = filter ? true : state.expanded[node._id] !== false;
+    const dim = node.strategy?.open===false;
+    html += `<div class="trow ${state.selectedId===node._id?"selected":""} ${dim?"dimmed":""}" draggable="${parent?"true":"false"}"
+      data-id="${node._id}" data-parent="${parent?parent._id:""}" data-action="select-node"
+      style="margin-left:${depth*22}px;${anim?`animation-delay:${Math.min(idx++*18,300)}ms`:"animation:none"}">
+      <span class="t-grip" title="拖拽排序 / 移入容器">
+        <svg width="10" height="14" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="7" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="7" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="7" cy="13" r="1.3"/></svg>
+      </span>
+      <span class="t-caret ${isContainer&&kids.length?"":"leaf"} ${open?"open":""}" data-action="toggle-expand" data-id="${node._id}">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg>
+      </span>
+      <span class="type-chip" style="color:${meta.color};border-color:${meta.color}55;background:${meta.color}14">${t}</span>
+      <span class="t-key" style="color:${state.selectedId===node._id?"var(--gold)":"var(--ink)"}">${esc(node.nodeKey)}</span>
+      ${node.strategy?.description?`<span class="t-desc">${esc(node.strategy.description)}</span>`:""}
+      <span class="t-chips">${nodeChips(node,issues)}</span>
+      <span class="t-actions">
+        ${isContainer?`<button data-action="add-child" data-id="${node._id}" title="添加子节点"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>`:""}
+        ${parent?`<button data-action="dup-node" data-id="${node._id}" title="复制节点"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>`:""}
+        ${parent?`<button class="del" data-action="del-node" data-id="${node._id}" title="删除节点"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>`:""}
+      </span>
+      ${t!=="ROOT"?`<button class="toggle t-toggle ${node.strategy?.open!==false?"on":""}" data-action="toggle-open" data-id="${node._id}" title="启用 / 停用该节点校验"></button>`:""}
+    </div>`;
+    if(isContainer && open){
+      kids.forEach(c=>row(c, depth+1, node));
+      if(!filter && depth===0 && kids.length===0){
+        html += `<div class="coldstart" style="margin-left:38px">
+          <div class="cs-title">这棵规则树还是空的 —— 用已有材料一键生成字段：</div>
+          <div class="cs-cards compact">
+            <button class="cs-card" data-action="gen-into" data-source="json" data-id="${node._id}"><span class="t">样例 JSON</span><span class="d">粘贴请求 / 响应，自动推断嵌套类型</span></button>
+            <button class="cs-card" data-action="gen-into" data-source="java" data-id="${node._id}"><span class="t">Java 实体类</span><span class="d">粘贴类源码，含嵌套对象 / List / 枚举</span></button>
+            <button class="cs-card" data-action="gen-into" data-source="fields" data-id="${node._id}"><span class="t">字段清单</span><span class="d">逐行「字段 类型 描述」，点路径 / 缩进嵌套</span></button>
+          </div>
+          <button class="add-child-inline" data-action="add-child" data-id="${node._id}" style="margin-left:0">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            或手动逐个添加参数节点
+          </button>
+        </div>`;
+      } else if(!filter && (kids.length===0 || depth<1))
+        html += `<button class="add-child-inline" data-action="add-child" data-id="${node._id}" style="margin-left:${(depth+1)*22+38}px">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          ${t==="ARRAY"?"添加集合元素规则（nodeKey 同名）":kids.length?"添加子节点":"添加"+(t==="ROOT"?"参数":"字段")+"节点"}
+        </button>`;
+    }
+  }
+  row(s.root, 0, null);
+  wrap.innerHTML = html || `<div class="tree-empty"><p>没有匹配「${esc(state.filter)}」的节点</p></div>`;
+}
+
+/* ---------- inspector ---------- */
+function fieldHTML(label, en, inner, hint){
+  return `<div class="f-group"><div class="f-label">${label}${en?`<span class="en">${en}</span>`:""}</div>${inner}${hint?`<div class="f-hint">${hint}</div>`:""}</div>`;
+}
+function listEditorHTML(items, scope, list, placeholder){
+  return `<div class="list-editor" data-scope="${scope}" data-list="${list}">
+    ${(items||[]).map((v,i)=>`<div class="list-item">
+      <input value="${esc(v)}" data-idx="${i}" placeholder="${placeholder}" spellcheck="false">
+      <button data-action="list-del" data-scope="${scope}" data-list="${list}" data-idx="${i}" title="删除">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button></div>`).join("")}
+    <button class="list-add" data-action="list-add" data-scope="${scope}" data-list="${list}">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> 添加一条
+    </button>
+  </div>`;
+}
+function rangeFieldsHTML(st, scope, t){
+  const isDate = t==="DATE";
+  const lo = t==="STRING"?"最小长度":t==="ARRAY"?"最小集合大小":"最小值";
+  const hi = t==="STRING"?"最大长度":t==="ARRAY"?"最大集合大小":"最大值";
+  const v = k => st[k] ?? "";
+  if(isDate){
+    return `<div class="f-row">
+      ${fieldHTML(lo+"（时间）","minLength",`<input type="datetime-local" data-scope="${scope}" data-field="minLength" data-kind="date" value="${st.minLength!=null?msToLocal(st.minLength):""}">`)}
+      ${fieldHTML(hi+"（时间）","maxLength",`<input type="datetime-local" data-scope="${scope}" data-field="maxLength" data-kind="date" value="${st.maxLength!=null?msToLocal(st.maxLength):""}">`)}
+    </div>
+    <div class="f-hint">留空 = 不限制。内部存储为毫秒时间戳${st.minLength!=null?`：min = ${st.minLength}`:""}${st.maxLength!=null?`，max = ${st.maxLength}`:""}。</div>`;
+  }
+  return `<div class="f-row">
+    ${fieldHTML(lo,"minLength",`<input type="number" data-scope="${scope}" data-field="minLength" data-kind="num" value="${v("minLength")}" placeholder="留空不限制">`)}
+    ${fieldHTML(hi,"maxLength",`<input type="number" data-scope="${scope}" data-field="maxLength" data-kind="num" value="${v("maxLength")}" placeholder="留空不限制">`)}
+  </div>
+  <div class="f-hint${st.maxLength===0?" warn":""}">留空 = 不限制（不写入 JSON）。${st.maxLength===0?"⚠ 当前上限为 0，会真实生效！":"填 0 会真实生效，不代表不限制。"}</div>`;
+}
+function renderInspector(){
+  const box = $("#inspector");
+  const s = active();
+  if(!s){ box.innerHTML = `<div class="insp-empty">选择或新建一条策略后，这里会显示节点属性。</div>`; return; }
+  const hit = state.selectedId ? findNode(state.selectedId) : null;
+  if(!hit){
+    const c = issueCount(s), n = countNodes(s.root);
+    let spelCount=0, alarmCount=0;
+    walk(s.root,x=>{ spelCount+=(x.strategy?.spElExpressionList||[]).length; if(x.strategy?.alarm?.open===true) alarmCount++; });
+    box.innerHTML = `
+      <div class="insp-head"><div class="insp-title"><span>策略概览</span></div>
+        <div class="insp-node-key"><span class="type-chip" style="color:var(--gold);border-color:#0d948855;background:#0d948814">ROOT</span>${esc(s.key)}</div>
+      </div>
+      <div class="insp-body">
+        <div class="insp-empty" style="padding:0">
+          <div class="stat-grid">
+            <div class="stat-card"><div class="num">${n}</div><div class="lbl">规则节点</div></div>
+            <div class="stat-card"><div class="num">${alarmCount}</div><div class="lbl">开启告警节点</div></div>
+            <div class="stat-card"><div class="num">${spelCount}</div><div class="lbl">SpEL 表达式</div></div>
+            <div class="stat-card"><div class="num" style="color:${c.e?"var(--red)":c.w?"var(--amber)":"var(--green)"}">${c.e||c.w||"✓"}</div><div class="lbl">${c.e?"体检错误":c.w?"体检提醒":"体检通过"}</div></div>
+          </div>
+          点击规则树中的节点编辑属性。<br>
+          <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 撤销 · <span class="kbd">Del</span> 删除选中节点 · 拖拽节点可排序 / 移入容器。
+        </div>
+        <div class="insp-section">
+          <div class="sec-title"><span class="dot" style="background:var(--gold)"></span>根节点跨对象 SpEL<span class="spacer"></span></div>
+          <div class="f-hint">形参名与切面方法一致，出参统一为 <span class="mono">#result</span>，可注入 <span class="mono">#validateResult</span> 收集结果。</div>
+          ${listEditorHTML(s.root.strategy.spElExpressionList,"strategy","spElExpressionList","T(cn.xxx.Check).check(#param,#result,#validateResult)")}
+        </div>
+        <div class="insp-section">
+          <div class="sec-title"><span class="dot" style="background:var(--teal)"></span>快捷操作</div>
+          <button class="btn" data-action="add-child" data-id="${s.root._id}">＋ 添加参数节点</button>
+          <button class="btn" data-action="goto-sim">▶ 模拟校验试跑</button>
+          <button class="btn" data-action="copy-apollo">⧉ 复制 Apollo Value</button>
+        </div>
+      </div>`;
+    bindInspectorInputs(box, s.root, true);
+    return;
+  }
+  const {node, parent, path} = hit;
+  const st = node.strategy || (node.strategy = newStrategy("DOMAIN"));
+  const t = st.valueType, meta = TYPES[t]||{cn:t,color:"#5f7a71"};
+  const isRoot = !parent;
+  let body = `
+    <div class="insp-head">
+      <div class="insp-title"><span>节点属性</span><span style="font-weight:400;letter-spacing:0;font-size:10.5px;color:var(--ink4)">${esc(path.join(" / "))}</span></div>
+      <div class="insp-node-key"><span class="type-chip" style="color:${meta.color};border-color:${meta.color}55;background:${meta.color}14">${t}</span><span class="insp-key-text">${esc(node.nodeKey)}</span></div>
+    </div>
+    <div class="insp-body">
+      <div class="f-row">
+        ${fieldHTML("节点 Key","nodeKey",`<input data-field="nodeKey" value="${esc(node.nodeKey)}" spellcheck="false" ${isRoot?"title='根节点 Key 与策略 Key 同步'":""}>`)}
+        ${fieldHTML("值类型","valueType",`<select data-field="valueType" ${isRoot?"disabled":""}>${Object.keys(TYPES).filter(x=>isRoot?x==="ROOT":x!=="ROOT").map(x=>`<option value="${x}" ${x===t?"selected":""}>${x} · ${TYPES[x].cn}</option>`).join("")}</select>`)}
+      </div>
+      ${fieldHTML("描述","description",`<input data-field="description" value="${esc(st.description??"")}" placeholder="字段业务含义（写入 JSON）">`)}
+      <div class="insp-section">
+        <div class="switch-row">
+          <div><div class="lbl">启用校验</div><div class="sub">open=false 时跳过该节点及子树</div></div>
+          <button class="toggle ${st.open!==false?"on":""}" data-action="insp-toggle" data-field="open"></button>
+        </div>
+        ${!isRoot?`<div class="switch-row">
+          <div><div class="lbl">允许为空</div><div class="sub">allowNull=true 时 null / 默认值放行</div></div>
+          <button class="toggle ${st.allowNull===true?"on":""}" data-action="insp-toggle" data-field="allowNull"></button>
+        </div>`:""}
+      </div>`;
+  if(st.allowNull===true && !["DOMAIN","ARRAY","ROOT","ENUM"].includes(t)){
+    let dvInput;
+    if(t==="BOOLEAN") dvInput = `<select data-field="defaultValue" data-kind="bool"><option value="true" ${st.defaultValue===true?"selected":""}>true</option><option value="false" ${st.defaultValue!==true?"selected":""}>false</option></select>`;
+    else if(t==="DATE") dvInput = `<input type="datetime-local" data-field="defaultValue" data-kind="date" value="${st.defaultValue!=null?msToLocal(st.defaultValue):""}">`;
+    else if(NUMERIC.includes(t)) dvInput = `<input type="number" data-field="defaultValue" data-kind="num" value="${st.defaultValue??""}" placeholder="留空不设置">`;
+    else dvInput = `<input data-field="defaultValue" value="${esc(st.defaultValue??"")}" placeholder="留空不设置">`;
+    body += fieldHTML("默认值（视为空）","defaultValue",dvInput,"allowNull=true 时，值等于默认值也按空值放行。");
+  }
+  if(HAS_RANGE(t)) body += `<div class="insp-section"><div class="sec-title"><span class="dot" style="background:${meta.color}"></span>${t==="STRING"?"长度 / 正则":t==="ARRAY"?"集合大小":"取值范围"}</div>${rangeFieldsHTML(st,"strategy",t)}
+    ${t==="STRING"?fieldHTML("正则表达式","pattern",`<input data-field="pattern" value="${esc(st.pattern??"")}" placeholder="如 \\\\d{6}（留空不校验）" spellcheck="false" class="mono">`,"Java Pattern.matches 全匹配语义。"):""}
+  </div>`;
+  if(t==="ENUM") body += `<div class="insp-section"><div class="sec-title"><span class="dot" style="background:${meta.color}"></span>枚举值列表<span class="spacer"></span><span style="font-size:10.5px;color:var(--ink4)">enumStrategyList</span></div>
+    ${listEditorHTML(st.enumStrategyList,"strategy","enumStrategyList","枚举常量名，如 PAID")}
+    <div class="f-hint">值不在列表内 → 校验失败。列表为空则跳过枚举校验。</div></div>`;
+  if(HAS_SPEL(t)) body += `<div class="insp-section"><div class="sec-title"><span class="dot" style="background:var(--violet)"></span>SpEL 自定义校验<span class="spacer"></span><span style="font-size:10.5px;color:var(--ink4)">spElExpressionList</span></div>
+    ${listEditorHTML(st.spElExpressionList,"strategy","spElExpressionList",t==="ROOT"?"T(cn.xxx.Check).check(#arg,#result,#validateResult)":"#param.xxx > #param.yyy")}
+    <div class="f-hint">${t==="ROOT"?"根节点：形参名与切面方法一致，出参为 #result。":"当前节点值统一为 #param，表达式需返回 Boolean。"}</div></div>`;
+  if(!isRoot){
+    const al = st.alarm;
+    body += `<div class="insp-section alarm-sec">
+      <div class="switch-row">
+        <div><div class="lbl" style="color:var(--amber)">告警规则</div><div class="sub">独立阈值，命中仅告警不拦截</div></div>
+        <button class="toggle ${al&&al.open===true?"on":""}" data-action="alarm-toggle"></button>
+      </div>`;
+    if(al && al.open===true){
+      body += `<div class="switch-row">
+          <div><div class="lbl" style="font-size:12.5px">空值告警</div><div class="sub">allowNull=false 时值为 null 触发告警</div></div>
+          <button class="toggle ${al.allowNull===false?"on":""}" data-action="alarm-null-toggle"></button>
+        </div>
+        <button class="btn sm" data-action="alarm-copy" style="align-self:flex-start">⇩ 复制上方校验阈值到告警</button>`;
+      if(HAS_RANGE(t)) body += rangeFieldsHTML(al,"alarm",t);
+      if(t==="STRING") body += fieldHTML("告警正则","pattern",`<input data-scope="alarm" data-field="pattern" value="${esc(al.pattern??"")}" placeholder="留空不校验" spellcheck="false" class="mono">`);
+      if(t==="ENUM"||t==="BOOLEAN") body += fieldHTML("告警枚举列表","enumStrategyList",listEditorHTML(al.enumStrategyList,"alarm","enumStrategyList",t==="BOOLEAN"?"true / false":"枚举常量名"),t==="BOOLEAN"?"布尔告警按小写字符串匹配（true/false）。":"值不在列表内 → 告警。");
+      if(t==="ARRAY"||t==="DOMAIN") body += fieldHTML("告警 SpEL","spElExpressionList",listEditorHTML(al.spElExpressionList,"alarm","spElExpressionList","#param.size() > 0"));
+    }
+    body += `</div>`;
+  }
+  if(meta.container){
+    const kids = node.strategyNodeList||[];
+    body += `<div class="insp-section">
+      <div class="sec-title"><span class="dot" style="background:var(--teal)"></span>子节点 · ${kids.length}<span class="spacer"></span>
+        <button class="btn sm" data-action="add-child" data-id="${node._id}">＋ 添加</button></div>
+      ${t==="ARRAY"?`<div class="f-hint warn">ARRAY 的子节点 nodeKey 必须与父节点「${esc(node.nodeKey)}」一致，框架按同名 Key 校验每个集合元素。</div>`:""}
+      ${kids.map(k=>`<div class="parse-item" style="cursor:pointer" data-action="select-node" data-id="${k._id}"><span class="type-chip" style="color:${(TYPES[k.strategy?.valueType]||{}).color};border-color:${(TYPES[k.strategy?.valueType]||{}).color}55;background:${(TYPES[k.strategy?.valueType]||{}).color}14">${k.strategy?.valueType}</span><span class="k">${esc(k.nodeKey)}</span><span class="m">${esc(k.strategy?.description||"")}</span></div>`).join("")||`<div class="f-hint">暂无子节点</div>`}
+    </div>`;
+  }
+  body += `</div>`;
+  box.innerHTML = body;
+  bindInspectorInputs(box, node, false);
+}
+
+function bindInspectorInputs(box, node, isRootOverview){
+  box.querySelectorAll("input[data-field],select[data-field]").forEach(inp=>{
+    if(inp.closest(".list-editor")) return;
+    const evt = inp.tagName==="SELECT"||inp.type==="datetime-local"?"change":"input";
+    inp.addEventListener(evt, ()=>{
+      const scope = inp.dataset.scope||"strategy";
+      const target = scope==="alarm" ? node.strategy.alarm : node.strategy;
+      if(!target) return;
+      const field = inp.dataset.field, kind = inp.dataset.kind;
+      let val;
+      if(field==="nodeKey"){
+        const nv = inp.value.trim();
+        if(!nv) return;
+        pushUndo("nodeKey:"+node._id);
+        const old = node.nodeKey;
+        node.nodeKey = nv;
+        const s = active();
+        if(s && s.root._id===node._id){ s.key = nv; }
+        // ARRAY 父节点改名 → 同步同名子节点
+        if(node.strategy?.valueType==="ARRAY") (node.strategyNodeList||[]).forEach(c=>{ if(c.nodeKey===old) c.nodeKey=nv; });
+        const kt = document.querySelector(".insp-key-text"); if(kt) kt.textContent = nv;
+        touch(); saveSoon(); queueRender(renderSidebar, renderTopbar, renderTree, renderLint, renderJson);
+        return;
+      }
+      if(field==="valueType"){
+        changeValueType(node, inp.value);
+        return;
+      }
+      if(kind==="num") val = inp.value===""?undefined:Number(inp.value);
+      else if(kind==="date") val = inp.value===""?undefined:new Date(inp.value).getTime();
+      else if(kind==="bool") val = inp.value==="true";
+      else val = inp.value;
+      pushUndo(`${node._id}:${scope}:${field}`);
+      if(val===undefined) delete target[field]; else target[field]=val;
+      touch(); saveSoon(); queueRender(renderTree, renderLint, renderJson, renderTopbar, renderSidebar);
+    });
+  });
+  box.querySelectorAll(".list-editor input[data-idx]").forEach(inp=>{
+    inp.addEventListener("input", ()=>{
+      const ed = inp.closest(".list-editor");
+      const scope = ed.dataset.scope, list = ed.dataset.list, i = Number(inp.dataset.idx);
+      const target = scope==="alarm"?node.strategy.alarm:node.strategy;
+      if(!target) return;
+      pushUndo(`${node._id}:${scope}:${list}:${i}`);
+      target[list] = target[list]||[];
+      target[list][i] = inp.value;
+      touch(); saveSoon(); queueRender(renderTree, renderLint, renderJson, renderSidebar, renderTopbar);
+    });
+  });
+}
+function changeValueType(node, nt){
+  mutate(()=>{
+    const old = node.strategy||{};
+    const ns = newStrategy(nt);
+    ns.open = old.open!==false; ns.allowNull = old.allowNull===true; ns.description = old.description||"";
+    node.strategy = ns;
+    if(TYPES[nt].container){ node.strategyNodeList = node.strategyNodeList||[]; }
+    else node.strategyNodeList = undefined;
+  });
+  toast(`已切换为 ${nt}，类型专属字段已重置`,"info");
+}
+
+/* ---------- json / lint 渲染 ---------- */
+function renderJson(){
+  const s = active();
+  $("#jsonKeyLabel").textContent = s?s.key:"—";
+  $("#leanToggle").checked = state.lean; $("#leanTogglePop").checked = state.lean;
+  $("#prettyToggle").checked = state.pretty;
+  if(!s){ $("#jsonBox").innerHTML=""; $("#propsBox").innerHTML=""; return; }
+  const json = toJSON(s.root, state.lean, state.pretty);
+  $("#jsonBox").innerHTML = highlightJSON(json);
+  $("#propsBox").innerHTML = highlightJSON(s.key+"="+toJSON(s.root,state.lean,false));
+}
+function renderLint(){
+  const s = active();
+  const strip = $("#lintStrip"), list = $("#lintList"), sum = $("#lintSummary");
+  if(!s){ strip.classList.add("hidden"); return; }
+  const issues = lintStrategy(s);
+  if(!state.lintOpen){ strip.classList.add("hidden"); return; }
+  strip.classList.remove("hidden");
+  const e = issues.filter(i=>i.level==="error").length, w = issues.filter(i=>i.level==="warn").length;
+  sum.textContent = `配置体检 · ${e} 错误 / ${w} 提醒 / ${issues.length-e-w} 提示`;
+  list.innerHTML = issues.length ? issues.map(i=>`
+    <div class="lint-item ${i.level}" data-action="lint-jump" data-id="${i.id||""}">
+      <span class="lint-dot"></span>
+      <span style="flex:1">${esc(i.msg)}<br><span class="lint-path">${esc(i.path)}</span></span>
+    </div>`).join("") : `<div class="lint-ok">✓ 未发现问题。导出的配置可直接粘贴到 Apollo holmes namespace。</div>`;
+}
+
+/* ---------- 模拟校验渲染 ---------- */
+function runSim(){
+  const s = active(); if(!s) return;
+  let input;
+  try{ input = JSON.parse($("#simInput").value||"{}"); }
+  catch(e){
+    $("#simResults").innerHTML = `<div class="sim-banner fail">入参 JSON 解析失败</div><div class="sim-item error"><span class="msg">${esc(e.message)}</span></div>`;
+    return;
+  }
+  const t0 = performance.now();
+  const r = simulate(s.root, input);
+  const dt = (performance.now()-t0).toFixed(1);
+  $("#simMeta").textContent = `${dt} ms · ${countNodes(s.root)} 节点`;
+  let html = "";
+  if(r.rootOff) html += `<div class="sim-banner pass">根节点 open=false，整条策略已停用</div>`;
+  else if(!r.errors.length) html += `<div class="sim-banner pass"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 13l4 4L19 7"/></svg>校验通过${r.alarms.length?`（${r.alarms.length} 条告警）`:""}</div>`;
+  else html += `<div class="sim-banner fail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 8v5m0 3.5h.01"/><circle cx="12" cy="12" r="9"/></svg>${r.errors.length} 条校验异常 · ${r.alarms.length} 条告警</div>`;
+  html += r.errors.map(x=>`<div class="sim-item error"><span class="path">${esc(x.path)}</span><span class="msg">${esc(x.msg)}</span></div>`).join("");
+  html += r.alarms.map(x=>`<div class="sim-item alarm"><span class="path">${esc(x.path)} · 告警</span><span class="msg">${esc(x.msg)}</span></div>`).join("");
+  html += r.skips.map(x=>`<div class="sim-item skip"><span class="path">${esc(x.path)}</span>${esc(x.msg)}</div>`).join("");
+  $("#simResults").innerHTML = html;
+}
+
+/* ================================================================
+   交互动作
+   ================================================================ */
+function selectNode(id){
+  state.selectedId = id;
+  renderTree(); renderInspector();
+  if(window.matchMedia("(max-width:1180px)").matches){ $("#inspector").classList.add("open"); $("#backdrop").classList.add("show"); }
+}
+function addChild(parentId){
+  const hit = findNode(parentId); if(!hit) return;
+  const parent = hit.node;
+  const t = parent.strategy.valueType;
+  mutate(()=>{
+    let child;
+    if(t==="ARRAY"){
+      child = newNode(parent.nodeKey, "STRING");
+    }else{
+      let base = t==="ROOT"?"param":"field", k=base, i=1;
+      const used = new Set((parent.strategyNodeList||[]).map(c=>c.nodeKey));
+      while(used.has(k)) k = base+(++i);
+      child = newNode(k,"STRING");
+    }
+    parent.strategyNodeList = parent.strategyNodeList||[];
+    parent.strategyNodeList.push(child);
+    state.expanded[parent._id] = true;
+    state.selectedId = child._id;
+  });
+  if(window.matchMedia("(max-width:1180px)").matches){ $("#inspector").classList.add("open"); $("#backdrop").classList.add("show"); }
+}
+function deleteNode(id){
+  const hit = findNode(id); if(!hit||!hit.parent) return;
+  const {node,parent} = hit;
+  mutate(()=>{
+    parent.strategyNodeList = parent.strategyNodeList.filter(c=>c._id!==id);
+    if(state.selectedId===id) state.selectedId = null;
+  });
+  toast(`已删除节点「${node.nodeKey}」`,"info",{undo:true});
+}
+function dupNode(id){
+  const hit = findNode(id); if(!hit||!hit.parent) return;
+  const {node,parent} = hit;
+  mutate(()=>{
+    const cp = clone(node); assignIds(cp);
+    const used = new Set(parent.strategyNodeList.map(c=>c.nodeKey));
+    if(parent.strategy.valueType!=="ARRAY"){
+      let k = cp.nodeKey+"_copy", i=1;
+      while(used.has(k)) k = cp.nodeKey+"_copy"+(++i);
+      cp.nodeKey = k;
+    }
+    const idx = parent.strategyNodeList.findIndex(c=>c._id===id);
+    parent.strategyNodeList.splice(idx+1,0,cp);
+    state.selectedId = cp._id;
+  });
+  toast("已复制节点","success");
+}
+function deleteStrategy(id){
+  const s = state.strategies.find(x=>x.id===id); if(!s) return;
+  mutate(()=>{
+    state.strategies = state.strategies.filter(x=>x.id!==id);
+    if(state.activeId===id){ state.activeId = state.strategies[0]?.id??null; state.selectedId=null; }
+  });
+  toast(`已删除策略「${s.key}」`,"info",{undo:true});
+}
+function dupStrategy(id){
+  const s = state.strategies.find(x=>x.id===id); if(!s) return;
+  mutate(()=>{
+    let k = s.key+"_copy", i=1;
+    while(state.strategies.some(x=>x.key===k)) k = s.key+"_copy"+(++i);
+    const root = clone(s.root); assignIds(root);
+    root.nodeKey = k;
+    const ns = {id:uid(), key:k, root, updatedAt:Date.now(), note:"复制"};
+    state.strategies.push(ns);
+    state.activeId = ns.id; state.selectedId=null;
+  });
+  toast("已复制策略","success");
+}
+function copyText(text, msg){
+  const done = ()=>toast(msg||"已复制到剪贴板","success");
+  if(navigator.clipboard?.writeText){ navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done)); }
+  else fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+  const ta = document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); done(); }catch(e){ toast("复制失败，请在 JSON 预览中手动选择","error"); }
+  ta.remove();
+}
+function download(name, content, mime){
+  const blob = new Blob([content],{type:mime||"application/octet-stream"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+function allProps(){
+  return state.strategies.map(s=>s.key+"="+toJSON(s.root,state.lean,false)).join("\n");
+}
+
+/* ---------- toast ---------- */
+function toast(msg, type="info", opts={}){
+  const box = $("#toasts");
+  const el = document.createElement("div");
+  el.className = "toast "+type;
+  const icons = {
+    success:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M5 13l4 4L19 7"/></svg>',
+    error:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 8v5m0 3.5h.01"/><circle cx="12" cy="12" r="9"/></svg>',
+    info:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.5h.01"/></svg>'
+  };
+  el.innerHTML = `<span class="t-ico">${icons[type]||icons.info}</span><span style="flex:1">${esc(msg)}</span>${opts.undo?'<button class="undo-btn">撤销</button>':""}`;
+  if(opts.undo) el.querySelector(".undo-btn").addEventListener("click",()=>{ doUndo(); dismiss(); });
+  box.appendChild(el);
+  const dismiss = ()=>{ el.classList.add("out"); setTimeout(()=>el.remove(),260); };
+  setTimeout(dismiss, opts.undo?8000:3200);
+  while(box.children.length>4) box.firstChild.remove();
+}
+
+/* ---------- modal ---------- */
+function openModal(html){
+  const bd = $("#modalBackdrop");
+  bd.innerHTML = `<div class="modal">${html}</div>`;
+  bd.classList.add("show");
+  return bd.querySelector(".modal");
+}
+function closeModal(){ $("#modalBackdrop").classList.remove("show"); $("#modalBackdrop").innerHTML=""; }
+
+function openNewModal(){
+  const m = openModal(`
+    <div class="modal-head"><div class="modal-title">新建校验策略</div><button class="modal-close" data-action="close-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="f-group"><div class="f-label">起始模板</div>
+        <select id="newTpl">
+          <option value="blank">空白 —— 只有 ROOT 根节点</option>
+          <option value="obj-in" selected>对象入参 —— ROOT → 参数(DOMAIN)</option>
+          <option value="arr-in">集合入参 —— ROOT → 参数(ARRAY) → 元素(DOMAIN)</option>
+          <option value="obj-out">对象出参 —— ROOT → Key 同名对象(DOMAIN)</option>
+          <option value="pair">入参 + 出参一对 —— inXxx / outXxx 两条策略</option>
+        </select></div>
+      <div class="f-group"><div class="f-label">策略 Key（Apollo 中的 key，同时也是根节点 nodeKey）</div>
+        <input id="newKey" placeholder="如 inGetBook / outCalcLoan" spellcheck="false" class="mono"></div>
+      <div class="f-group" id="newParamGroup"><div class="f-label">参数节点名（DOMAIN / ARRAY 节点，切面按参数名匹配）</div>
+        <input id="newParam" placeholder="如 book" value="param" spellcheck="false" class="mono"></div>
+      <div class="f-hint" id="newTplHint"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-action="open-generate">改用智能生成（JSON / Java / 字段清单）→</button>
+      <span class="left"></span>
+      <button class="btn" data-action="close-modal">取消</button>
+      <button class="btn primary" id="createBtn">创建</button>
+    </div>`);
+  const keyInp = m.querySelector("#newKey"), paramInp = m.querySelector("#newParam"),
+        tplSel = m.querySelector("#newTpl"), paramGroup = m.querySelector("#newParamGroup"),
+        hint = m.querySelector("#newTplHint");
+  const tplHints = {
+    "blank":"适合完全手工搭建，或稍后在规则树里用「智能生成」填充。",
+    "obj-in":"最常见：方法入参是一个对象。创建后在 DOMAIN 节点上点「＋」快速录入字段。",
+    "arr-in":"入参是 List / 数组。注意 ARRAY 的元素规则 nodeKey 必须与 ARRAY 同名（已自动处理）。",
+    "obj-out":"校验方法返回值：ROOT 下挂一个与策略 Key 同名的 DOMAIN 节点。",
+    "pair":"一次创建入参 + 出参两条策略；Key 以 in 开头时出参自动命名为 outXxx。"
+  };
+  const syncTpl = ()=>{
+    const k = tplSel.value;
+    paramGroup.style.display = (k==="obj-in"||k==="arr-in"||k==="pair") ? "" : "none";
+    hint.textContent = tplHints[k]||"";
+  };
+  tplSel.addEventListener("change",syncTpl); syncTpl();
+  keyInp.focus();
+  const create = ()=>{
+    const key = keyInp.value.trim();
+    if(!key) return toast("请填写策略 Key","error");
+    if(!/^[\w.\-]+$/.test(key)) return toast("Key 仅支持字母 / 数字 / _ . -","error");
+    const tpl = buildTemplate(tplSel.value, key, paramInp.value.trim()||"param");
+    const dup = tpl.find(t=>state.strategies.some(s=>s.key===t.key));
+    if(dup) return toast(`策略「${dup.key}」已存在`,"error");
+    mutate(()=>{
+      let first=null;
+      tpl.forEach(t=>{
+        assignIds(t.root);
+        const ns = {id:uid(), key:t.key, root:t.root, updatedAt:Date.now(), note:"手动新建"};
+        state.strategies.push(ns);
+        if(!first) first=ns;
+      });
+      state.activeId = first.id; state.selectedId = null; treeAnimPending=true;
+    });
+    closeModal(); toast(tpl.length>1?`已创建 ${tpl.map(t=>t.key).join(" / ")}`:`策略「${key}」已创建`,"success",{undo:true});
+  };
+  m.querySelector("#createBtn").addEventListener("click",create);
+  [keyInp,paramInp].forEach(i=>i.addEventListener("keydown",e=>{ if(e.key==="Enter") create(); }));
+}
+
+function openImportModal(){
+  const m = openModal(`
+    <div class="modal-head"><div class="modal-title">导入现有配置</div><button class="modal-close" data-action="close-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="f-hint">支持三种格式，自动识别：① 单个策略 JSON（Apollo value）② JSON 数组 ③ properties 行（key={...}，可多行）。同名策略将被覆盖（可撤销）。服务配置 <span class="mono">holmes.init.export</span> 后，启动时自动生成的规则骨架文件也可直接导入。</div>
+      <textarea id="importText" placeholder='粘贴 JSON 或 properties…&#10;例如 inGetBook={"nodeKey":"inGetBook","strategy":{...}}'></textarea>
+      <div class="file-drop" id="fileDrop">点击选择或拖入 .properties / .json 文件<input type="file" id="fileInput" accept=".properties,.json,.txt" style="display:none"></div>
+      <div class="parse-preview" id="importPreview"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="left" id="importStat"></span>
+      <button class="btn" data-action="close-modal">取消</button>
+      <button class="btn primary" id="importBtn" disabled>导入</button>
+    </div>`);
+  const ta = m.querySelector("#importText"), prev = m.querySelector("#importPreview"),
+        btn = m.querySelector("#importBtn"), stat = m.querySelector("#importStat");
+  let parsed = {entries:[],errors:[]};
+  const refresh = ()=>{
+    parsed = parseImport(ta.value);
+    prev.innerHTML = parsed.entries.map(e=>`<div class="parse-item"><span class="parse-ok">✓</span><span class="k">${esc(e.key)}</span><span class="m">${countNodes(e.root)} 个节点${state.strategies.some(s=>s.key===e.key)?" · 将覆盖同名策略":""}</span></div>`).join("")
+      + parsed.errors.map(e=>`<div class="parse-item bad"><span style="color:var(--red)">✕</span><span class="m">${esc(e)}</span></div>`).join("");
+    btn.disabled = !parsed.entries.length;
+    stat.textContent = parsed.entries.length?`识别到 ${parsed.entries.length} 条策略`:"";
+  };
+  ta.addEventListener("input",refresh);
+  const drop = m.querySelector("#fileDrop"), fi = m.querySelector("#fileInput");
+  drop.addEventListener("click",()=>fi.click());
+  drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over");});
+  drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{
+    e.preventDefault(); drop.classList.remove("over");
+    const f = e.dataTransfer.files[0]; if(f) readFile(f);
+  });
+  fi.addEventListener("change",()=>{ if(fi.files[0]) readFile(fi.files[0]); });
+  const readFile = f=>{
+    const r = new FileReader();
+    r.onload = ()=>{ ta.value = r.result; refresh(); };
+    r.readAsText(f,"UTF-8");
+  };
+  btn.addEventListener("click",()=>{
+    importEntries(parsed.entries);
+    closeModal();
+    toast(`已导入 ${parsed.entries.length} 条策略`,"success",{undo:true});
+  });
+  ta.focus();
+}
+
+const JAVA_EXAMPLE = `@Data
+public class Book {
+    private String name;
+    private Integer price;
+    private Integer number;
+    private Long id;
+}`;
+const JSON_EXAMPLE = `{
+  "orderNo": "SO20261230001",
+  "amount": 199.5,
+  "status": "PAID",
+  "createTime": "2026-12-30 10:00:00",
+  "auto": true,
+  "address": { "city": "深圳", "zip": "518000" },
+  "plans": [ { "loanTerm": 12, "principal": 1000.0 } ]
+}`;
+const FIELDS_EXAMPLE = `orderNo string 订单号
+amount bigdecimal 金额
+status enum PAID|UNPAID|REFUND 支付状态
+createTime date 创建时间
+auto boolean 是否自动
+address object 收货地址
+  city string 城市
+  zip string 邮编
+plans list<object> 分期计划
+  loanTerm int 期数
+  principal bigdecimal 本金`;
+
+/* ---------- 类型别名 / 字段清单解析（支持点路径与缩进嵌套） ---------- */
+const TYPE_ALIASES = {
+  string:"STRING",str:"STRING",text:"STRING",varchar:"STRING",
+  int:"INTEGER",integer:"INTEGER",long:"LONG",
+  double:"DOUBLE",float:"DOUBLE",number:"DOUBLE",decimal:"DOUBLE",
+  bigdecimal:"BIG_DECIMAL",money:"BIG_DECIMAL",
+  bool:"BOOLEAN",boolean:"BOOLEAN",
+  date:"DATE",datetime:"DATE",time:"DATE",timestamp:"DATE",
+  enum:"ENUM",list:"ARRAY",array:"ARRAY",set:"ARRAY",
+  object:"DOMAIN",domain:"DOMAIN",json:"DOMAIN",obj:"DOMAIN"
+};
+function resolveAlias(tok){
+  if(!tok) return {type:"STRING"};
+  const low = tok.toLowerCase();
+  if(TYPE_ALIASES[low]) return {type:TYPE_ALIASES[low]};
+  if(TYPES[tok] && tok!=="ROOT") return {type:tok};
+  return {type:"DOMAIN"};
+}
+function parseTypeSpec(rest){
+  let type="STRING", desc="", enumValues=null, elem=null;
+  rest=(rest||"").trim();
+  if(!rest) return {type,desc,enumValues,elem};
+  const tm = rest.match(/^([\w.$]+)\s*(?:<\s*([\w.$]+)\s*>)?\s*(\[\])?\s*(.*)$/);
+  if(tm){
+    if(tm[3]){ type="ARRAY"; elem=tm[1]; desc=(tm[4]||"").trim(); }
+    else{
+      const r = resolveAlias(tm[1]);
+      if(TYPE_ALIASES[tm[1].toLowerCase()] || (TYPES[tm[1]]&&tm[1]!=="ROOT")){
+        type=r.type; elem=tm[2]||null; desc=(tm[4]||"").trim();
+      }else{ desc=rest; }
+    }
+  }else desc=rest;
+  if(type==="ARRAY" && !elem) elem="string";
+  if(type==="ENUM"){
+    const pm = desc.match(/^\(([^)]*)\)\s*(.*)$/);
+    if(pm){ enumValues=pm[1].split(/[|,，]/).map(x=>x.trim()).filter(Boolean); desc=pm[2]; }
+    else{
+      const parts=desc.split(/\s+/); const vals=[];
+      while(parts.length && /^[A-Z0-9_]+([|,，][A-Z0-9_]+)*$/.test(parts[0])) vals.push(...parts.shift().split(/[|,，]/));
+      if(vals.length){ enumValues=vals; desc=parts.join(" "); }
+    }
+  }
+  return {type,desc,enumValues,elem};
+}
+function parseFieldList(text){
+  const fields=[], errors=[], stack=[];
+  (text||"").split(/\r?\n/).forEach((raw,li)=>{
+    if(!raw.trim() || /^\s*(#|\/\/)/.test(raw)) return;
+    const line = raw.replace(/\t/g,"  ");
+    const indent = line.match(/^ */)[0].length;
+    let body = line.trim();
+    if(body.startsWith("|")) body = body.replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim()).filter(Boolean).join(" ");
+    let key, rest;
+    const cm = body.match(/^([\w.$]+)\s*[:：]\s*(.*)$/);
+    if(cm){ key=cm[1]; rest=cm[2]; }
+    else{ const sp=body.split(/\s+/); key=sp[0]; rest=sp.slice(1).join(" "); }
+    if(!/^[\w.$]+$/.test(key)){ errors.push(`第 ${li+1} 行：无法识别字段名「${body.slice(0,24)}」`); return; }
+    const spec = parseTypeSpec(rest);
+    while(stack.length && stack[stack.length-1].indent >= indent) stack.pop();
+    let parent = stack.length ? stack[stack.length-1].node : null;
+    while(parent && !TYPES[parent.type].container) parent = parent._parent || null;
+    let list = parent ? parent.children : fields;
+    const segs = key.split(".");
+    let node=null;
+    segs.forEach((seg,i)=>{
+      if(i===segs.length-1){
+        node = {key:seg, type:spec.type, desc:spec.desc, enumValues:spec.enumValues, elem:spec.elem, children:[], _parent:parent};
+        list.push(node);
+      }else{
+        node = list.find(x=>x.key===seg && x.type==="DOMAIN");
+        if(!node){ node={key:seg,type:"DOMAIN",desc:"",enumValues:null,elem:null,children:[],_parent:parent}; list.push(node); }
+        list = node.children;
+      }
+    });
+    stack.push({indent, node});
+  });
+  const strip = arr => arr.map(({_parent,...n})=>({...n, children:strip(n.children||[])}));
+  return {fields:strip(fields), errors};
+}
+function nodeFromField(f){
+  const node = newNode(f.key, f.type);
+  if(f.desc) node.strategy.description = f.desc;
+  if(f.type==="ENUM" && f.enumValues) node.strategy.enumStrategyList = f.enumValues;
+  if(f.type==="ARRAY"){
+    const et = resolveAlias(f.elem||"string");
+    const inner = nodeFromField({key:f.key, type:et.type, elem:null, enumValues:null, desc:"", children: et.type==="DOMAIN" ? (f.children||[]) : []});
+    node.strategyNodeList=[inner];
+  }else if(f.type==="DOMAIN"){
+    node.strategyNodeList=(f.children||[]).map(nodeFromField);
+  }
+  return node;
+}
+function generateFromFieldList(o){
+  const root = makeRoot(o.key);
+  const wrapKey = o.direction==="out" ? o.key : (o.paramName||"param");
+  const domain = newNode(wrapKey,"DOMAIN");
+  domain.strategyNodeList = (o.fields||[]).map(nodeFromField);
+  root.strategyNodeList=[domain];
+  return root;
+}
+
+/* ---------- 样例 JSON → 规则树（递归推断，支持对象嵌套 / 集合） ---------- */
+function detectJsonType(value, opts){
+  if(value===null||value===undefined) return {type:"STRING", nullSample:true};
+  if(Array.isArray(value)) return {type:"ARRAY"};
+  if(typeof value==="object") return {type:"DOMAIN"};
+  if(typeof value==="boolean") return {type:"BOOLEAN"};
+  if(typeof value==="number"){
+    if(Number.isInteger(value)) return {type: Math.abs(value)<=2147483647 ? "INTEGER":"LONG"};
+    return {type: opts.numberPolicy==="bigdecimal" ? "BIG_DECIMAL":"DOUBLE"};
+  }
+  if(opts.dateStrings && (/^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?(\.\d+)?)?$/.test(value) || /^\d{13}$/.test(value))) return {type:"DATE"};
+  return {type:"STRING"};
+}
+function inferNode(key, value, opts, depth, warnings){
+  const det = detectJsonType(value, opts);
+  const node = newNode(key, det.type);
+  node.strategy.allowNull = opts.allowNull===true || det.nullSample===true;
+  if(node.strategy.alarm) node.strategy.alarm.open = opts.alarm!==false;
+  if(det.nullSample){ node.strategy.description="(样例为 null，推断为 STRING，请确认)"; warnings.push(`字段 ${key}：样例值为 null，已按 STRING + 允许为空生成，请确认真实类型`); }
+  if(det.type==="ARRAY"){
+    const elem = Array.isArray(value) ? (value.find(v=>v!=null) ?? null) : null;
+    if(Array.isArray(value) && value.length===0) warnings.push(`字段 ${key}：样例为空数组，元素规则按 STRING 生成，请确认`);
+    node.strategyNodeList=[inferNode(key, elem, opts, depth+1, warnings)];
+  }else if(det.type==="DOMAIN"){
+    if(depth>8){ warnings.push(`字段 ${key}：嵌套超过 8 层，已生成空 DOMAIN`); node.strategyNodeList=[]; }
+    else node.strategyNodeList = Object.entries(value).map(([k,v])=>inferNode(k,v,opts,depth+1,warnings));
+  }
+  return node;
+}
+function generateFromJSON(o){
+  const warnings=[];
+  const root = makeRoot(o.key);
+  const opts = o.opts||{};
+  if(o.direction==="out"){
+    root.strategyNodeList=[inferNode(o.key, o.sample, opts, 0, warnings)];
+  }else if(o.scope==="args"){
+    if(typeof o.sample!=="object"||o.sample===null||Array.isArray(o.sample)){
+      warnings.push("「完整参数对象」模式要求样例是 JSON 对象（顶层 Key = 方法参数名）");
+      root.strategyNodeList=[];
+    }else root.strategyNodeList = Object.entries(o.sample).map(([k,v])=>inferNode(k,v,opts,0,warnings));
+  }else{
+    root.strategyNodeList=[inferNode(o.paramName||"param", o.sample, opts, 0, warnings)];
+  }
+  return {root, warnings};
+}
+
+/* ---------- 新建模板 ---------- */
+function buildTemplate(kind, key, param){
+  const p = param||"param";
+  const mk = k => makeRoot(k);
+  if(kind==="obj-in"){ const r=mk(key); r.strategyNodeList=[newNode(p,"DOMAIN")]; return [{key,root:r}]; }
+  if(kind==="arr-in"){ const r=mk(key); const a=newNode(p,"ARRAY"); a.strategyNodeList=[newNode(p,"DOMAIN")]; r.strategyNodeList=[a]; return [{key,root:r}]; }
+  if(kind==="obj-out"){ const r=mk(key); r.strategyNodeList=[newNode(key,"DOMAIN")]; return [{key,root:r}]; }
+  if(kind==="pair"){
+    const outKey = /^in/.test(key) ? "out"+key.slice(2) : key+"_out";
+    const ri=mk(key); ri.strategyNodeList=[newNode(p,"DOMAIN")];
+    const ro=mk(outKey); ro.strategyNodeList=[newNode(outKey,"DOMAIN")];
+    return [{key,root:ri},{key:outKey,root:ro}];
+  }
+  return [{key,root:mk(key)}];
+}
+
+/* ---------- 统一智能生成弹窗 ---------- */
+function openGenerateModal(initial, presetKey){
+  let source = initial||"json";
+  const m = openModal(`
+    <div class="modal-head"><div class="modal-title">智能生成规则骨架</div><button class="modal-close" data-action="close-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="src-tabs">
+        <div class="src-tab" data-src="json"><div class="t">样例 JSON</div><div class="d">粘贴一段真实请求 / 响应，自动推断类型与嵌套</div></div>
+        <div class="src-tab" data-src="java"><div class="t">Java 实体类</div><div class="d">粘贴实体类 / 枚举，递归展开字段</div></div>
+        <div class="src-tab" data-src="fields"><div class="t">字段清单</div><div class="d">逐行「字段 类型 描述」，支持点路径 / 缩进嵌套</div></div>
+      </div>
+
+      <div class="src-pane" data-pane="json">
+        <div class="f-hint">没有现成规则树也没关系 —— 从日志 / Postman / Swagger 复制一段样例数据即可。对象属性会递归展开，数组按首元素推断元素规则。</div>
+        <textarea id="jsonText" style="min-height:180px" spellcheck="false">${esc(JSON_EXAMPLE)}</textarea>
+        <div class="f-group"><div class="f-label">样例对应</div>
+          <div class="radio-row">
+            <div class="radio-pill on" data-scope="param">单个参数值 / 返回值</div>
+            <div class="radio-pill" data-scope="args">完整参数对象（顶层 Key = 参数名）</div>
+          </div></div>
+        <div class="opt-row">
+          <label class="check-label"><input type="checkbox" id="optDate" checked> 日期字符串识别为 DATE</label>
+          <label class="check-label"><input type="checkbox" id="optNull"> 全部允许为空</label>
+          <label class="check-label"><input type="checkbox" id="optAlarm" checked> 生成告警规则</label>
+        </div>
+        <div class="parse-preview" id="jsonPreview"></div>
+      </div>
+
+      <div class="src-pane" data-pane="java">
+        <div class="f-hint">粘贴一个或多个实体类 / 枚举（可含 Lombok 注解、继承、List&lt;T&gt;、对象嵌套）。未粘贴的嵌套类型会生成空 DOMAIN 并提示补充。</div>
+        <textarea id="javaText" style="min-height:180px" spellcheck="false">${esc(JAVA_EXAMPLE)}</textarea>
+        <div class="parse-preview" id="javaPreview"></div>
+        <div class="f-group"><div class="f-label">主类型</div><select id="javaClass"></select></div>
+      </div>
+
+      <div class="src-pane" data-pane="fields">
+        <div class="f-hint">每行一个字段：<span class="mono">字段名 类型 描述</span>。类型可用 string / int / long / double / bigdecimal / boolean / date / enum / list&lt;T&gt; / object。嵌套对象用 <span class="mono">addr.city</span> 点路径或缩进两格表示；枚举写成 <span class="mono">enum A|B|C</span>。</div>
+        <textarea id="fieldsText" style="min-height:180px" spellcheck="false">${esc(FIELDS_EXAMPLE)}</textarea>
+        <div class="parse-preview" id="fieldsPreview"></div>
+      </div>
+
+      <div class="f-row">
+        <div class="f-group"><div class="f-label">策略 Key</div><input id="genKey" class="mono" spellcheck="false"></div>
+        <div class="f-group" id="genParamGroup"><div class="f-label">参数名（入参，切面按参数名匹配）</div><input id="genParam" class="mono" spellcheck="false" value="param"></div>
+      </div>
+      <div class="f-group"><div class="f-label">校验方向</div>
+        <div class="radio-row">
+          <div class="radio-pill on" data-dir="in">入参 · ROOT → 参数 → 字段</div>
+          <div class="radio-pill" data-dir="out">出参 · ROOT → Key 同名对象</div>
+        </div></div>
+      <div class="warn-box" id="genWarn" style="display:none"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="left">生成后可在规则树 / 表格中继续调整</span>
+      <button class="btn" data-action="close-modal">取消</button>
+      <button class="btn primary" id="genBtn">生成策略</button>
+    </div>`);
+
+  const keyInp=m.querySelector("#genKey"), paramInp=m.querySelector("#genParam"), paramGroup=m.querySelector("#genParamGroup"),
+        warnBox=m.querySelector("#genWarn"), genBtn=m.querySelector("#genBtn");
+  let direction="in", scope="param", touchedKey=!!presetKey;
+  if(presetKey){ keyInp.value=presetKey; genBtn.textContent="生成到当前策略"; }
+  keyInp.addEventListener("input",()=>touchedKey=true);
+
+  const setSource = src=>{
+    source=src;
+    m.querySelectorAll(".src-tab").forEach(t=>t.classList.toggle("on",t.dataset.src===src));
+    m.querySelectorAll(".src-pane").forEach(p=>p.classList.toggle("on",p.dataset.pane===src));
+    paramGroup.style.display = (src==="java"||direction==="in") ? "" : "none";
+    refresh();
+  };
+  m.querySelectorAll(".src-tab").forEach(t=>t.addEventListener("click",()=>setSource(t.dataset.src)));
+  m.querySelectorAll("[data-scope]").forEach(p=>p.addEventListener("click",()=>{
+    m.querySelectorAll("[data-scope]").forEach(x=>x.classList.remove("on")); p.classList.add("on"); scope=p.dataset.scope; refresh();
+  }));
+  m.querySelectorAll("[data-dir]").forEach(p=>p.addEventListener("click",()=>{
+    m.querySelectorAll("[data-dir]").forEach(x=>x.classList.remove("on")); p.classList.add("on"); direction=p.dataset.dir;
+    paramGroup.style.display = direction==="in" ? "" : "none";
+    if(!touchedKey) keyInp.value = defaultKey();
+    refresh();
+  }));
+
+  const defaultKey = ()=>{
+    if(source==="java"){ const cn=m.querySelector("#javaClass").value; return (direction==="in"?"in":"out")+(cn||"Strategy"); }
+    const p = (paramInp.value.trim()||"param");
+    return (direction==="in"?"in":"out")+p.charAt(0).toUpperCase()+p.slice(1);
+  };
+  paramInp.addEventListener("input",()=>{ if(!touchedKey) keyInp.value=defaultKey(); });
+
+  const collect = ()=>{
+    if(source==="json"){
+      let sample; try{ sample=JSON.parse(m.querySelector("#jsonText").value); }catch(e){ return {error:"JSON 解析失败："+e.message}; }
+      const opts={dateStrings:m.querySelector("#optDate").checked, allowNull:m.querySelector("#optNull").checked, alarm:m.querySelector("#optAlarm").checked, numberPolicy:"auto"};
+      const r=generateFromJSON({key:keyInp.value.trim()||"inParam", direction, scope, paramName:paramInp.value.trim(), sample, opts});
+      return {root:r.root, warnings:r.warnings};
+    }
+    if(source==="java"){
+      const ctx=parseJava(m.querySelector("#javaText").value);
+      const cn=m.querySelector("#javaClass").value;
+      if(!cn) return {error:"未识别到 class 定义"};
+      const probe={...ctx,warnings:[]};
+      const root=generateFromJava({key:keyInp.value.trim()||"in"+cn, className:cn, direction, paramName:paramInp.value.trim(), ctx:probe});
+      return {root, warnings:probe.warnings};
+    }
+    const parsed=parseFieldList(m.querySelector("#fieldsText").value);
+    if(parsed.errors.length) return {error:parsed.errors.join("；")};
+    if(!parsed.fields.length) return {error:"未识别到字段"};
+    const root=generateFromFieldList({key:keyInp.value.trim()||"inParam", direction, paramName:paramInp.value.trim(), fields:parsed.fields});
+    return {root, warnings:[]};
+  };
+
+  const refresh = ()=>{
+    // java class select
+    if(source==="java"){
+      const ctx=parseJava(m.querySelector("#javaText").value);
+      const names=Object.keys(ctx.classes);
+      const sel=m.querySelector("#javaClass"), cur=sel.value;
+      sel.innerHTML=names.map(n=>`<option value="${n}">${n}</option>`).join("");
+      if(names.includes(cur)) sel.value=cur;
+      m.querySelector("#javaPreview").innerHTML = names.map(n=>`<div class="parse-item"><span class="parse-ok">✓</span><span class="k">${esc(n)}</span><span class="m">${ctx.classes[n].fields.length} 字段${ctx.classes[n].parent?` · extends ${esc(ctx.classes[n].parent)}`:""}</span></div>`).join("")
+        + Object.keys(ctx.enums).map(n=>`<div class="parse-item"><span class="parse-ok">✓</span><span class="k">${esc(n)}</span><span class="m">枚举 · ${ctx.enums[n].length} 常量</span></div>`).join("")
+        || `<div class="parse-item bad"><span class="m">未识别到 class / enum</span></div>`;
+      if(!touchedKey) keyInp.value=defaultKey();
+      if(!paramInp.value || paramInp.value==="param") paramInp.value=lowerFirst(sel.value||"Param");
+    }
+    if(source==="fields"){
+      const parsed=parseFieldList(m.querySelector("#fieldsText").value);
+      const count = arr => arr.reduce((a,f)=>a+1+count(f.children||[]),0);
+      m.querySelector("#fieldsPreview").innerHTML = parsed.errors.map(e=>`<div class="parse-item bad"><span class="m">${esc(e)}</span></div>`).join("")
+        + (parsed.fields.length?`<div class="parse-item"><span class="parse-ok">✓</span><span class="k">${count(parsed.fields)} 个字段</span><span class="m">${parsed.fields.map(f=>f.key).slice(0,10).join(", ")}${parsed.fields.length>10?"…":""}</span></div>`:"");
+    }
+    const r=collect();
+    if(r.error){ warnBox.style.display=""; warnBox.textContent="⚠ "+r.error; genBtn.disabled=true; if(source==="json") m.querySelector("#jsonPreview").innerHTML=""; return; }
+    genBtn.disabled=false;
+    const n=countNodes(r.root);
+    const typeCount={};
+    walk(r.root,x=>{const t=x.strategy.valueType;typeCount[t]=(typeCount[t]||0)+1;});
+    const summary = Object.entries(typeCount).map(([t,c])=>`${t}×${c}`).join(" · ");
+    if(source==="json") m.querySelector("#jsonPreview").innerHTML=`<div class="parse-item"><span class="parse-ok">✓</span><span class="k">${n} 个节点</span><span class="m">${esc(summary)}</span></div>`;
+    if(r.warnings.length){ warnBox.style.display=""; warnBox.innerHTML=r.warnings.map(w=>"⚠ "+esc(w)).join("<br>"); }
+    else warnBox.style.display="none";
+  };
+
+  ["#jsonText","#javaText","#fieldsText"].forEach(sel=>m.querySelector(sel).addEventListener("input",refresh));
+  ["#optDate","#optNull","#optAlarm"].forEach(sel=>m.querySelector(sel).addEventListener("change",refresh));
+  m.querySelector("#javaClass").addEventListener("change",()=>{ if(!touchedKey) keyInp.value=defaultKey(); paramInp.value=lowerFirst(m.querySelector("#javaClass").value||"Param"); refresh(); });
+
+  genBtn.addEventListener("click",()=>{
+    const key=keyInp.value.trim();
+    if(!key||!/^[\w.\-]+$/.test(key)) return toast("请填写合法策略 Key（字母 / 数字 / _ . -）","error");
+    const r=collect();
+    if(r.error) return toast(r.error,"error");
+    const exist=state.strategies.find(s=>s.key===key);
+    mutate(()=>{
+      assignIds(r.root);
+      if(exist){ exist.root=r.root; exist.updatedAt=Date.now(); exist.note="智能生成覆盖"; state.activeId=exist.id; }
+      else{ const ns={id:uid(),key,root:r.root,updatedAt:Date.now(),note:"智能生成"}; state.strategies.push(ns); state.activeId=ns.id; }
+      state.selectedId=null; state.expanded={}; treeAnimPending=true;
+    });
+    closeModal();
+    toast(`已生成「${key}」：${countNodes(r.root)} 个节点`,"success",{undo:true});
+    if(r.warnings.length){ state.lintOpen=true; renderLint(); }
+  });
+
+  setSource(source);
+  if(!touchedKey) keyInp.value=defaultKey();
+}
+
+function openHelpModal(){
+  openModal(`
+    <div class="modal-head"><div class="modal-title">使用说明 · Holmes 配置要点</div><button class="modal-close" data-action="close-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="help-sec"><h4>① 工作流（不需要现成的规则树）</h4>
+        <p>「智能生成」把手头材料变成规则骨架：<b>样例 JSON</b>（日志 / Postman / Swagger 复制一段，自动推断类型与嵌套）、<b>Java 实体类</b>（含嵌套对象 / List / 枚举 / 继承）、<b>字段清单</b>（每行「字段 类型 描述」）→ 在规则树或「表格编辑」调整阈值 / 正则 / 枚举 / 告警 → 「模拟校验」试跑 → 「导出」Apollo Value（namespace <code>holmes</code>）或 <code>holmes.properties</code>。已有配置可随时「导入」。</p></div>
+      <div class="help-sec"><h4>② 快速编辑</h4><ul>
+        <li><b>连续录入</b>：容器节点点「＋」弹出快速添加，输入字段名回车即添加、焦点保留可连续录入；「批量粘贴」一次贴入多行字段。</li>
+        <li><b>表格编辑</b>：全部字段平铺成表，行内直接改类型 / 阈值 / 正则；勾选多行后批量设必填 / 允许空 / 告警 / 启停 / 删除。</li>
+        <li><b>对象嵌套</b>：字段清单用 <code>addr.city</code> 点路径或缩进两格表达对象属性；JSON 里的对象自动递归展开；Java 嵌套类一并粘贴即可。</li>
+        <li>枚举写 <code>enum A|B|C</code>，集合写 <code>list&lt;Order&gt;</code> 或 <code>Order[]</code>。</li>
+      </ul></div>
+      <div class="help-sec"><h4>③ 最容易踩的坑</h4><ul>
+        <li><code>maxLength: 0</code> 不是"不限制"，是<b>上限为 0</b>，任何非空值都会失败！不限制请<b>留空</b>（不写入 JSON，对应 Java null）。</li>
+        <li>ARRAY 的子节点 <code>nodeKey</code> 必须与父节点<b>同名</b>，否则集合元素不会被校验。本工具会自动保持同步。</li>
+        <li>节点 SpEL 只在 <code>ROOT / DOMAIN / ARRAY</code> 执行；当前节点值统一为 <code>#param</code>。</li>
+        <li>ROOT SpEL 形参名需与切面方法一致，出参统一 <code>#result</code>，可注入 <code>#validateResult</code>。</li>
+        <li><code>defaultValue</code> 仅在 <code>allowNull=true</code> 时生效（值等于默认值也视为空）。</li>
+        <li>DOMAIN 对象里<b>没配规则的字段直接跳过</b>；配置了规则但值为 null 的字段会按"允许为空"判定。</li>
+      </ul></div>
+      <div class="help-sec"><h4>④ 告警 vs 异常</h4>
+        <p><code>holmes.alarm.switch=true</code>（默认）为告警模式，校验失败只记日志 / 推送；<code>false</code> 为异常模式，红色条目会抛出 <code>HolmesException</code>。每个节点的 <code>alarm</code> 是独立阈值，命中永远只告警。</p></div>
+      <div class="help-sec"><h4>⑤ 快捷键</h4>
+        <p><span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 撤销 · <span class="kbd">Ctrl</span>+<span class="kbd">Y</span> 重做 · <span class="kbd">Delete</span> 删除选中节点 · <span class="kbd">Ctrl</span>+<span class="kbd">S</span> 下载全部 properties · <span class="kbd">Esc</span> 关闭弹层 · 节点可拖拽排序 / 移入容器。</p></div>
+      <div class="help-sec"><h4>⑥ 数据</h4>
+        <p>所有策略保存在本机浏览器 localStorage，不上传任何数据。换机器请用「导出全部 properties」迁移。</p></div>
+    </div>
+    <div class="modal-foot"><button class="btn primary" data-action="close-modal">开始使用</button></div>`);
+}
+
+/* ---------- 拖拽 ---------- */
+let dragId = null;
+document.addEventListener("dragstart", e=>{
+  const row = e.target.closest?.(".trow");
+  if(!row || row.getAttribute("draggable")!=="true"){ e.preventDefault(); return; }
+  dragId = row.dataset.id;
+  row.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  try{ e.dataTransfer.setData("text/plain", dragId); }catch(err){}
+});
+document.addEventListener("dragend", ()=>{
+  dragId = null;
+  document.querySelectorAll(".trow").forEach(r=>r.classList.remove("dragging","drag-over-top","drag-over-bottom","drag-into"));
+});
+document.addEventListener("dragover", e=>{
+  if(!dragId) return;
+  const row = e.target.closest?.(".trow");
+  document.querySelectorAll(".trow").forEach(r=>r.classList.remove("drag-over-top","drag-over-bottom","drag-into"));
+  if(!row || row.dataset.id===dragId) return;
+  e.preventDefault();
+  const drag = findNode(dragId), target = findNode(row.dataset.id);
+  if(!drag||!target||!target.parent) return;
+  const rect = row.getBoundingClientRect();
+  const y = (e.clientY-rect.top)/rect.height;
+  const tType = target.node.strategy?.valueType;
+  const mid = y>0.28 && y<0.72;
+  if(TYPES[tType]?.container && mid && target.node._id!==drag.parent?._id && !isDescendant(drag.node,target.node)){
+    row.classList.add("drag-into"); row.dataset.dropMode="into";
+  }else if(target.parent._id===drag.parent?._id){
+    row.classList.add(y<0.5?"drag-over-top":"drag-over-bottom");
+    row.dataset.dropMode = y<0.5?"before":"after";
+  }else{
+    row.dataset.dropMode="";
+  }
+});
+function isDescendant(ancestor, node){
+  let found=false;
+  walk(ancestor,n=>{ if(n._id===node._id) found=true; });
+  return found;
+}
+document.addEventListener("drop", e=>{
+  if(!dragId) return;
+  const row = e.target.closest?.(".trow");
+  if(!row) return;
+  e.preventDefault();
+  const mode = row.dataset.dropMode;
+  const drag = findNode(dragId), target = findNode(row.dataset.id);
+  if(!drag||!target||!mode||!drag.parent) return;
+  if(isDescendant(drag.node,target.node)) return toast("不能移动到自身的子树内","error");
+  mutate(()=>{
+    drag.parent.strategyNodeList = drag.parent.strategyNodeList.filter(c=>c._id!==dragId);
+    if(mode==="into"){
+      target.node.strategyNodeList = target.node.strategyNodeList||[];
+      if(target.node.strategy.valueType==="ARRAY") drag.node.nodeKey = target.node.nodeKey;
+      target.node.strategyNodeList.push(drag.node);
+      state.expanded[target.node._id]=true;
+    }else{
+      const list = target.parent.strategyNodeList;
+      let idx = list.findIndex(c=>c._id===target.node._id);
+      if(mode==="after") idx++;
+      list.splice(idx,0,drag.node);
+    }
+  });
+  dragId = null;
+});
+
+/* ---------- 全局事件委托 ---------- */
+document.addEventListener("click", e=>{
+  const el = e.target.closest("[data-action]");
+  // 点击导出面板 / 快速添加外部关闭
+  if(!e.target.closest("#exportPop") && (!el || el.dataset.action!=="toggle-export")) $("#exportPop").classList.remove("show");
+  const qaKeep = ["add-child","qa-type","qa-add","qa-bulk-toggle","qa-bulk-add","qa-close","tbl-add","tbl-bulk"];
+  if(!e.target.closest("#quickAdd") && (!el || !qaKeep.includes(el.dataset.action))) closeQuickAdd();
+  if(!el) return;
+  const act = el.dataset.action, id = el.dataset.id;
+  const s = active();
+  switch(act){
+    case "switch-strategy":
+      if(e.target.closest(".sc-actions")) break;
+      state.activeId = id; state.selectedId = null; state.filter=""; $("#nodeFilter").value="";
+      treeAnimPending = true;
+      save(); renderAll();
+      if(window.matchMedia("(max-width:820px)").matches){ $("#sidebar").classList.remove("open"); $("#backdrop").classList.remove("show"); }
+      break;
+    case "new-strategy": openNewModal(); break;
+    case "dup-strategy": dupStrategy(id); break;
+    case "del-strategy": deleteStrategy(id); break;
+    case "select-node": selectNode(id); break;
+    case "toggle-expand":
+      e.stopPropagation();
+      state.expanded[id] = state.expanded[id]===false;
+      renderTree(); break;
+    case "toggle-open":{
+      e.stopPropagation();
+      const hit = findNode(id); if(!hit) break;
+      mutate(()=>{ hit.node.strategy.open = hit.node.strategy.open===false; });
+      break;
+    }
+    case "add-child": e.stopPropagation(); openQuickAdd(id, el); break;
+    case "dup-node": e.stopPropagation(); dupNode(id); break;
+    case "del-node": e.stopPropagation(); deleteNode(id); break;
+    case "expand-all": if(s){ walk(s.root,n=>state.expanded[n._id]=true); renderTree(); } break;
+    case "collapse-all": if(s){ walk(s.root,n=>state.expanded[n._id]=false); state.expanded[s.root._id]=true; renderTree(); } break;
+    case "undo": doUndo(); break;
+    case "redo": doRedo(); break;
+    case "show-lint": state.lintOpen = true; switchTab("tree"); renderLint(); break;
+    case "toggle-lint-list": state.lintOpen = false; renderLint(); break;
+    case "lint-jump": if(id){ state.lintOpen=true; switchTab("tree"); selectNode(id); const r=document.querySelector(`.trow[data-id="${id}"]`); r?.scrollIntoView({block:"center",behavior:"smooth"}); } break;
+    case "open-import": openImportModal(); break;
+    case "open-java": openGenerateModal("java"); break;
+    case "open-generate": openGenerateModal(el.dataset.source||"json"); break;
+    case "gen-into": {
+      const s = active();
+      openGenerateModal(el.dataset.source||"json", s?s.key:undefined);
+      break;
+    }
+    case "qa-close": closeQuickAdd(); break;
+    case "qa-type":
+      qa.type = el.dataset.type;
+      document.querySelectorAll(".qa-type").forEach(b=>b.classList.toggle("on",b.dataset.type===qa.type));
+      break;
+    case "qa-add": qaAdd(false); break;
+    case "qa-bulk-toggle": {
+      const area=$("#qaBulkArea"); area.classList.toggle("show");
+      el.textContent = area.classList.contains("show")?"收起批量":"批量粘贴";
+      if(area.classList.contains("show")) $("#qaBulkText").focus();
+      break;
+    }
+    case "qa-bulk-add": qaBulkAdd(); break;
+    case "tbl-add": {
+      const sel = state.selectedId ? findNode(state.selectedId) : null;
+      const parent = (sel && TYPES[sel.node.strategy.valueType]?.container) ? sel.node : (s?s.root:null);
+      if(parent) openQuickAdd(parent._id, el);
+      break;
+    }
+    case "tbl-bulk": if(s) openQuickAdd(s.root._id, el, true); break;
+    case "tbl-req": {
+      const hit=findNode(id); if(!hit) break;
+      mutate(()=>{ hit.node.strategy.allowNull = hit.node.strategy.allowNull===true ? false : true; });
+      break;
+    }
+    case "tbl-alarm": {
+      const hit=findNode(id); if(!hit) break;
+      mutate(()=>{ const st=hit.node.strategy; if(!st.alarm) st.alarm=newAlarm(st.valueType); else st.alarm.open=st.alarm.open!==true; });
+      break;
+    }
+    case "tbl-del": deleteNode(id); tblSel.delete(id); renderBulkBar(); break;
+    case "tbl-locate": switchTab("tree"); selectNode(id); document.querySelector(`.trow[data-id="${id}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}); break;
+    case "tbl-chk":
+      if(el.checked) tblSel.add(id); else tblSel.delete(id);
+      el.closest("tr")?.classList.toggle("sel",el.checked);
+      renderBulkBar();
+      break;
+    case "tbl-chk-all": {
+      const rows=[...document.querySelectorAll("#tableWrap tbody tr")];
+      if(el.checked) rows.forEach(r=>tblSel.add(r.dataset.row)); else tblSel.clear();
+      renderTable();
+      break;
+    }
+    case "bulk-req": bulkApply(n=>n.strategy.allowNull=false,`已将 ${tblSel.size} 个节点设为必填`); break;
+    case "bulk-null": bulkApply(n=>n.strategy.allowNull=true,`已将 ${tblSel.size} 个节点设为允许为空`); break;
+    case "bulk-alarm-on": bulkApply(n=>{ if(!n.strategy.alarm) n.strategy.alarm=newAlarm(n.strategy.valueType); else n.strategy.alarm.open=true; },"已开启告警"); break;
+    case "bulk-alarm-off": bulkApply(n=>{ if(n.strategy.alarm) n.strategy.alarm.open=false; },"已关闭告警"); break;
+    case "bulk-enable": bulkApply(n=>n.strategy.open=true,"已启用校验"); break;
+    case "bulk-disable": bulkApply(n=>n.strategy.open=false,"已停用校验"); break;
+    case "bulk-del": {
+      const ids=[...tblSel];
+      mutate(()=>{ ids.forEach(id=>{ const h=findNode(id); if(h&&h.parent) h.parent.strategyNodeList=h.parent.strategyNodeList.filter(c=>c._id!==id); }); tblSel.clear(); state.selectedId=null; });
+      toast(`已删除 ${ids.length} 个节点`,"info",{undo:true});
+      break;
+    }
+    case "bulk-clear": tblSel.clear(); renderTable(); break;
+    case "open-help": openHelpModal(); break;
+    case "close-modal": closeModal(); break;
+    case "toggle-export": $("#exportPop").classList.toggle("show"); break;
+    case "copy-apollo":
+      if(s){ copyText(toJSON(s.root,state.lean,false), `已复制「${s.key}」的 Apollo Value`); $("#exportPop").classList.remove("show"); }
+      break;
+    case "copy-key": if(s){ copyText(s.key,"已复制策略 Key"); $("#exportPop").classList.remove("show"); } break;
+    case "download-json":
+      if(s){ download(s.key+".json", toJSON(s.root,state.lean,true), "application/json"); $("#exportPop").classList.remove("show"); toast("已下载 "+s.key+".json","success"); }
+      break;
+    case "copy-all-props": copyText(allProps(), `已复制 ${state.strategies.length} 条策略的 properties`); $("#exportPop").classList.remove("show"); break;
+    case "export-all-props":
+      if(!state.strategies.length){ toast("还没有策略可导出","error"); break; }
+      download("holmes.properties", allProps()+"\n", "text/plain");
+      $("#exportPop").classList.remove("show");
+      toast("已下载 holmes.properties","success");
+      break;
+    case "gen-sample": if(s){ $("#simInput").value = genSample(s.root); toast("已按当前规则生成示例数据","success"); } break;
+    case "run-sim": runSim(); break;
+    case "goto-sim": switchTab("sim"); if(!$("#simInput").value && s) $("#simInput").value = genSample(s.root); break;
+    case "insp-toggle":{
+      const hit = findNode(state.selectedId); if(!hit) break;
+      const f = el.dataset.field;
+      mutate(()=>{
+        const cur = f==="open" ? hit.node.strategy.open!==false : hit.node.strategy.allowNull===true;
+        hit.node.strategy[f] = !cur;
+      });
+      break;
+    }
+    case "alarm-toggle":{
+      const hit = findNode(state.selectedId); if(!hit) break;
+      mutate(()=>{
+        const st = hit.node.strategy;
+        if(!st.alarm){ st.alarm = newAlarm(st.valueType); }
+        else st.alarm.open = st.alarm.open!==true;
+      });
+      break;
+    }
+    case "alarm-null-toggle":{
+      const hit = findNode(state.selectedId); if(!hit?.node.strategy.alarm) break;
+      mutate(()=>{ const al=hit.node.strategy.alarm; al.allowNull = al.allowNull===false ? true : false; });
+      break;
+    }
+    case "alarm-copy":{
+      const hit = findNode(state.selectedId); if(!hit) break;
+      const st = hit.node.strategy;
+      mutate(()=>{
+        const al = st.alarm = st.alarm||newAlarm(st.valueType);
+        al.open = true;
+        ["minLength","maxLength","pattern"].forEach(k=>{ if(st[k]!==undefined) al[k]=st[k]; else delete al[k]; });
+        if(st.enumStrategyList) al.enumStrategyList = [...st.enumStrategyList];
+        if(st.spElExpressionList && (st.valueType==="ARRAY"||st.valueType==="DOMAIN")) al.spElExpressionList = [...st.spElExpressionList];
+      });
+      toast("已复制校验阈值到告警规则","success");
+      break;
+    }
+    case "list-add":{
+      const hit = state.selectedId ? findNode(state.selectedId) : (s?{node:s.root}:null);
+      if(!hit) break;
+      const scope = el.dataset.scope, list = el.dataset.list;
+      const target = scope==="alarm"?hit.node.strategy.alarm:hit.node.strategy;
+      mutate(()=>{ target[list] = target[list]||[]; target[list].push(""); });
+      const inputs = document.querySelectorAll(`.list-editor[data-scope="${scope}"][data-list="${list}"] input`);
+      inputs[inputs.length-1]?.focus();
+      break;
+    }
+    case "list-del":{
+      const hit = state.selectedId ? findNode(state.selectedId) : (s?{node:s.root}:null);
+      if(!hit) break;
+      const scope = el.dataset.scope, list = el.dataset.list, i = Number(el.dataset.idx);
+      const target = scope==="alarm"?hit.node.strategy.alarm:hit.node.strategy;
+      mutate(()=>{ target[list].splice(i,1); });
+      break;
+    }
+    case "toggle-sidebar": $("#sidebar").classList.toggle("open"); $("#backdrop").classList.toggle("show",$("#sidebar").classList.contains("open")); break;
+    case "toggle-inspector": $("#inspector").classList.toggle("open"); $("#backdrop").classList.toggle("show",$("#inspector").classList.contains("open")); break;
+    case "close-drawers": $("#sidebar").classList.remove("open"); $("#inspector").classList.remove("open"); $("#backdrop").classList.remove("show"); break;
+  }
+});
+
+function switchTab(tab){
+  state.tab = tab;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===tab));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===tab+"Panel"));
+  $("#tabTools").style.visibility = tab==="tree"?"visible":"hidden";
+  if(tab==="json") renderJson();
+  if(tab==="table") renderTable();
+  if(tab==="sim" && !$("#simInput").value && active()) $("#simInput").value = genSample(active().root);
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+
+/* ---------- 顶栏 / 侧栏输入 ---------- */
+$("#activeKey").addEventListener("change", e=>{
+  const s = active(); if(!s) return;
+  const nv = e.target.value.trim();
+  if(!nv || !/^[\w.\-]+$/.test(nv)){ toast("Key 仅支持字母 / 数字 / _ . -","error"); e.target.value=s.key; return; }
+  if(state.strategies.some(x=>x!==s&&x.key===nv)){ toast(`策略「${nv}」已存在`,"error"); e.target.value=s.key; return; }
+  mutate(()=>{ s.key = nv; s.root.nodeKey = nv; });
+  toast("策略 Key 已更新（根节点 nodeKey 已同步）","success");
+});
+$("#strategySearch").addEventListener("input", e=>{ state.search = e.target.value; queueRender(renderSidebar); });
+$("#strategySort").addEventListener("change", e=>{ state.sort = e.target.value; renderSidebar(); });
+$("#nodeFilter").addEventListener("input", e=>{ state.filter = e.target.value; queueRender(renderTree); });
+$("#prettyToggle").addEventListener("change", e=>{ state.pretty = e.target.checked; renderJson(); });
+$("#leanToggle").addEventListener("change", e=>{ state.lean = e.target.checked; save(); renderJson(); });
+$("#leanTogglePop").addEventListener("change", e=>{ state.lean = e.target.checked; save(); renderJson(); });
+$("#modalBackdrop").addEventListener("click", e=>{ if(e.target.id==="modalBackdrop") closeModal(); });
+
+/* ---------- 键盘 ---------- */
+document.addEventListener("keydown", e=>{
+  const inInput = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"");
+  if(e.key==="Escape"){ closeQuickAdd(); closeModal(); $("#exportPop").classList.remove("show"); $("#sidebar").classList.remove("open"); $("#inspector").classList.remove("open"); $("#backdrop").classList.remove("show"); return; }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !e.shiftKey){ if(!inInput){ e.preventDefault(); doUndo(); } return; }
+  if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==="y" || (e.key.toLowerCase()==="z"&&e.shiftKey))){ if(!inInput){ e.preventDefault(); doRedo(); } return; }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); if(state.strategies.length){ download("holmes.properties", allProps()+"\n","text/plain"); toast("已下载 holmes.properties","success"); } return; }
+  if((e.key==="Delete"||e.key==="Backspace") && !inInput && state.selectedId){
+    const hit = findNode(state.selectedId);
+    if(hit?.parent){ e.preventDefault(); deleteNode(state.selectedId); }
+  }
+});
+
+/* ================================================================
+   快速添加（连续录入 + 类型选择 + 批量粘贴）
+   ================================================================ */
+let qa = {parentId:null, type:"STRING", bulk:false};
+function openQuickAdd(parentId, anchor, bulk){
+  const hit = findNode(parentId); if(!hit) return;
+  qa = {parentId, type: hit.node.strategy.valueType==="ARRAY" ? "STRING" : "STRING", bulk:!!bulk};
+  const box = $("#quickAdd");
+  const isArr = hit.node.strategy.valueType==="ARRAY";
+  const types = Object.keys(TYPES).filter(t=>t!=="ROOT");
+  box.innerHTML = `
+    <div class="qa-head">添加子节点 → <span class="mono">${esc(hit.node.nodeKey)}</span>
+      <button data-action="qa-close" title="关闭"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+    <input id="qaKey" placeholder="${isArr?"集合元素规则（自动同名）":"字段名，回车连续添加"}" spellcheck="false" ${isArr?"disabled":""}>
+    ${isArr?`<div class="qa-hint warn">ARRAY 子节点 nodeKey 自动与父节点「${esc(hit.node.nodeKey)}」保持一致。</div>`:""}
+    <div class="qa-types">${types.map(t=>`<button class="qa-type ${t===qa.type?"on":""}" style="--c:${TYPES[t].color}" data-action="qa-type" data-type="${t}">${t}</button>`).join("")}</div>
+    <div class="qa-foot">
+      <button class="btn sm ghost" data-action="qa-bulk-toggle">${qa.bulk?"收起批量":"批量粘贴"}</button>
+      <span class="spacer"></span>
+      <button class="btn sm primary" data-action="qa-add">添加</button>
+    </div>
+    <div id="qaBulkArea" class="${qa.bulk?"show":""}">
+      <textarea id="qaBulkText" placeholder="每行：字段名 类型 描述&#10;addr.city string 城市&#10;status enum A|B 状态&#10;支持点路径 / 缩进嵌套"></textarea>
+      <div class="qa-hint">类型：string / int / long / double / bigdecimal / boolean / date / enum A|B / list&lt;T&gt; / object</div>
+      <button class="btn sm" data-action="qa-bulk-add" style="align-self:flex-end">解析并添加</button>
+    </div>`;
+  box.classList.add("show");
+  const r = anchor?.getBoundingClientRect?.() || {left:innerWidth/2-156, bottom:120, top:80};
+  const W=312, H=box.offsetHeight||300;
+  let left = Math.min(Math.max(8, r.left), innerWidth-W-8);
+  let top = r.bottom+8;
+  if(top+H > innerHeight-8) top = Math.max(64, r.top-H-8);
+  box.style.left=left+"px"; box.style.top=top+"px";
+  const keyInp=$("#qaKey");
+  if(isArr){ keyInp.value=hit.node.nodeKey; }
+  keyInp.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); qaAdd(true); }
+    if(e.key==="Escape"){ closeQuickAdd(); }
+  });
+  if(!isArr) setTimeout(()=>keyInp.focus(),30);
+}
+function closeQuickAdd(){ $("#quickAdd").classList.remove("show"); $("#quickAdd").innerHTML=""; qa.parentId=null; }
+function qaAdd(keepOpen){
+  const hit = findNode(qa.parentId); if(!hit) return closeQuickAdd();
+  const parent = hit.node;
+  const isArr = parent.strategy.valueType==="ARRAY";
+  const keyInp = $("#qaKey");
+  let key = isArr ? parent.nodeKey : (keyInp?.value||"").trim();
+  if(!key){ toast("请填写字段名","error"); keyInp?.focus(); return; }
+  if(!/^[\w.$]+$/.test(key)){ toast("字段名仅支持字母 / 数字 / _ . $","error"); return; }
+  if(!isArr && (parent.strategyNodeList||[]).some(c=>c.nodeKey===key)){ toast(`同级已存在「${key}」`,"error"); return; }
+  let newId=null;
+  mutate(()=>{
+    const child = newNode(key, qa.type);
+    parent.strategyNodeList = parent.strategyNodeList||[];
+    parent.strategyNodeList.push(child);
+    state.expanded[parent._id]=true;
+    newId=child._id;
+    if(!keepOpen) state.selectedId=child._id;
+  });
+  if(keepOpen){
+    if(keyInp && !isArr){ keyInp.value=""; keyInp.focus(); }
+    const head=document.querySelector(".qa-head .mono"); if(head) head.textContent=parent.nodeKey;
+    toast(`已添加「${key}」，继续输入下一个`,"success");
+  }else{
+    closeQuickAdd();
+    if(window.matchMedia("(max-width:1180px)").matches){ $("#inspector").classList.add("open"); $("#backdrop").classList.add("show"); }
+  }
+}
+function qaBulkAdd(){
+  const hit = findNode(qa.parentId); if(!hit) return;
+  const parent = hit.node;
+  const parsed = parseFieldList($("#qaBulkText").value);
+  if(parsed.errors.length) return toast(parsed.errors[0],"error");
+  if(!parsed.fields.length) return toast("未识别到字段","error");
+  if(parent.strategy.valueType==="ARRAY"){
+    const f=parsed.fields[0];
+    mutate(()=>{ const n=nodeFromField({...f,key:parent.nodeKey}); parent.strategyNodeList=[n]; state.expanded[parent._id]=true; });
+    toast("已设置集合元素规则","success",{undo:true});
+  }else{
+    mutate(()=>{
+      parent.strategyNodeList=parent.strategyNodeList||[];
+      const used=new Set(parent.strategyNodeList.map(c=>c.nodeKey));
+      parsed.fields.forEach(f=>{ if(!used.has(f.key)){ parent.strategyNodeList.push(nodeFromField(f)); used.add(f.key); } });
+      state.expanded[parent._id]=true;
+    });
+    toast(`已添加 ${parsed.fields.length} 个字段`,"success",{undo:true});
+  }
+  closeQuickAdd();
+}
+
+/* ================================================================
+   表格编辑（扁平化 + 批量选择）
+   ================================================================ */
+let tblSel = new Set();
+function tblRowHTML(node, parent, path, issues){
+  const st=node.strategy||{}, t=st.valueType, meta=TYPES[t]||{color:"#5f7a71",cn:t};
+  const depth=path.length-1, id=node._id, isRoot=!parent;
+  const sel=tblSel.has(id);
+  const e=issues.filter(i=>i.id===id&&i.level==="error").length;
+  const range=HAS_RANGE(t);
+  const minMax = range ? `<input class="num" type="number" data-id="${id}" data-tfield="minLength" value="${st.minLength??""}" placeholder="${t==="DATE"?"时间戳":"不限"}" title="${t==="DATE"?"毫秒时间戳":"留空不限制"}">` : `<span class="dash">—</span>`;
+  const maxMax = range ? `<input class="num" type="number" data-id="${id}" data-tfield="maxLength" value="${st.maxLength??""}" placeholder="${t==="DATE"?"时间戳":"不限"}">` : `<span class="dash">—</span>`;
+  let special=`<span class="dash">—</span>`;
+  if(t==="STRING") special=`<input class="pat mono" data-id="${id}" data-tfield="pattern" value="${esc(st.pattern??"")}" placeholder="正则">`;
+  else if(t==="ENUM") special=`<input class="pat mono" data-id="${id}" data-tfield="enumCsv" value="${esc((st.enumStrategyList||[]).join(","))}" placeholder="A,B,C">`;
+  const req = isRoot?`<span class="dash">—</span>`:`<button class="toggle ${st.allowNull===true?"":"on"}" data-action="tbl-req" data-id="${id}" title="必填 / 允许为空"></button>`;
+  const alarm = isRoot?`<span class="dash">—</span>`:`<button class="toggle ${st.alarm&&st.alarm.open===true?"on":""}" data-action="tbl-alarm" data-id="${id}" title="告警开关"></button>`;
+  return `<tr class="${sel?"sel":""} ${st.open===false?"dim":""}" data-row="${id}">
+    <td class="tbl-chk"><input type="checkbox" data-action="tbl-chk" data-id="${id}" ${sel?"checked":""}></td>
+    <td><div class="cell-key" style="padding-left:${depth*15}px">
+      <span class="type-chip" style="color:${meta.color};border-color:${meta.color}55;background:${meta.color}14">${t}</span>
+      <input data-id="${id}" data-tfield="nodeKey" value="${esc(node.nodeKey)}" spellcheck="false" ${e?'style="border-color:var(--red)"':""}>
+      <button class="locate" data-action="tbl-locate" data-id="${id}" title="在规则树中定位"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+    </div></td>
+    <td><select data-id="${id}" data-tfield="valueType" ${isRoot?"disabled":""}>${Object.keys(TYPES).filter(x=>isRoot?x==="ROOT":x!=="ROOT").map(x=>`<option value="${x}" ${x===t?"selected":""}>${x}</option>`).join("")}</select></td>
+    <td style="text-align:center">${req}</td>
+    <td>${minMax}</td>
+    <td>${maxMax}</td>
+    <td>${special}</td>
+    <td style="text-align:center">${alarm}</td>
+    <td><input class="desc" data-id="${id}" data-tfield="description" value="${esc(st.description??"")}" placeholder="描述"></td>
+    <td>${isRoot?`<span class="dash">—</span>`:`<button class="row-del" data-action="tbl-del" data-id="${id}" title="删除"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>`}</td>
+  </tr>`;
+}
+function renderTable(){
+  const wrap=$("#tableWrap"), s=active();
+  if(!s){ wrap.innerHTML=`<div class="tree-empty"><p>新建或选择一条策略后，这里以表格形式批量编辑所有字段。</p></div>`; $("#bulkBar").classList.remove("show"); return; }
+  const issues=lintStrategy(s);
+  const filter=(state.tblFilter||"").trim().toLowerCase();
+  let rows="";
+  walk(s.root,(node,parent,path)=>{
+    if(filter && !path.join(".").toLowerCase().includes(filter) && !(node.strategy?.description||"").toLowerCase().includes(filter)) return;
+    rows+=tblRowHTML(node,parent,path,issues);
+  });
+  wrap.innerHTML=`<table class="ftable"><thead><tr>
+    <th class="tbl-chk"><input type="checkbox" data-action="tbl-chk-all" title="全选"></th>
+    <th>字段（缩进 = 嵌套层级）</th><th>类型</th><th>必填</th><th>最小</th><th>最大</th><th>正则 / 枚举</th><th>告警</th><th>描述</th><th></th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+  bindTable(wrap);
+  renderBulkBar();
+}
+function bindTable(wrap){
+  if(wrap._bound) return; wrap._bound=true;
+  wrap.addEventListener("input",e=>{
+    const inp=e.target, id=inp.dataset.id, f=inp.dataset.tfield;
+    if(!id||!f) return;
+    const hit=findNode(id); if(!hit) return;
+    const node=hit.node, st=node.strategy;
+    if(f==="nodeKey"){
+      const nv=inp.value.trim(); if(!nv) return;
+      pushUndo("tblKey:"+id);
+      const old=node.nodeKey; node.nodeKey=nv;
+      const s=active(); if(s&&s.root._id===id) s.key=nv;
+      if(st.valueType==="ARRAY") (node.strategyNodeList||[]).forEach(c=>{ if(c.nodeKey===old) c.nodeKey=nv; });
+      touch(); saveSoon(); queueRender(renderTree, renderLint, renderJson, renderSidebar, renderTopbar, renderInspector);
+      return;
+    }
+    if(f==="valueType") return; // handled on change
+    pushUndo(`tbl:${id}:${f}`);
+    if(f==="enumCsv"){ st.enumStrategyList=inp.value.split(/[,，|]/).map(x=>x.trim()).filter(Boolean); }
+    else if(f==="minLength"||f==="maxLength"){ const v=inp.value===""?undefined:Number(inp.value); if(v===undefined) delete st[f]; else st[f]=v; }
+    else st[f]=inp.value;
+    touch(); saveSoon(); queueRender(renderTree, renderLint, renderJson, renderSidebar, renderTopbar, renderInspector);
+  });
+  wrap.addEventListener("change",e=>{
+    const inp=e.target;
+    if(inp.dataset.tfield==="valueType"){ const hit=findNode(inp.dataset.id); if(hit) changeValueType(hit.node, inp.value); }
+  });
+}
+function renderBulkBar(){
+  const bar=$("#bulkBar");
+  tblSel=new Set([...tblSel].filter(id=>findNode(id)));
+  if(!tblSel.size){ bar.classList.remove("show"); return; }
+  bar.classList.add("show");
+  $("#bulkCnt").textContent=`已选 ${tblSel.size} 项`;
+}
+function bulkApply(fn, msg){
+  if(!tblSel.size) return;
+  mutate(()=>{ tblSel.forEach(id=>{ const h=findNode(id); if(h&&h.parent) fn(h.node); }); });
+  toast(msg,"success",{undo:true});
+}
+
+/* ---------- 启动 ---------- */
+$("#tblFilter").addEventListener("input",e=>{ state.tblFilter=e.target.value; queueRender(renderTable); });
+load();
+renderAll();
+switchTab("tree");
+</script>
+</body>
+</html>

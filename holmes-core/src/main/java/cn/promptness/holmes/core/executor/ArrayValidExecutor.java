@@ -1,15 +1,12 @@
 package cn.promptness.holmes.core.executor;
 
 import cn.promptness.holmes.core.pojo.*;
-import cn.promptness.holmes.core.utils.StrategyNodeUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.lang.reflect.*;
 import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -34,18 +31,18 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
             return;
         }
 
-        Collection<?> listParam = (Collection<?>) param;
         Strategy strategy = strategyNode.getStrategy();
+        int size = sizeOf(param);
 
         // 校验集合大小
         if (strategy.getMinLength() != null) {
-            validateResult.isTrueError(listParam.size() >= strategy.getMinLength(),
-                    String.format("%s集合最小容量不合法", strategyNode.getNodeKey())
+            validateResult.isTrueError(size >= strategy.getMinLength(),
+                    "%s集合最小容量不合法", strategyNode.getNodeKey()
             );
         }
         if (strategy.getMaxLength() != null) {
-            validateResult.isTrueError(listParam.size() <= strategy.getMaxLength(),
-                    String.format("%s集合最大容量不合法", strategyNode.getNodeKey())
+            validateResult.isTrueError(size <= strategy.getMaxLength(),
+                    "%s集合最大容量不合法", strategyNode.getNodeKey()
             );
         }
 
@@ -55,13 +52,20 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
         //告警范围校验
         this.alarm(param, strategyNode, validateResult);
 
-        // 内部范型对象的规则
-        List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
-
-        Map<String, StrategyNode> stringStrategyNodeMap = StrategyNodeUtil.toMap(strategyNodeList);
-        for (Object object : listParam) {
-            StrategyNode childrenStrategyNode = stringStrategyNodeMap.get(strategyNode.getNodeKey());
-            validHandler.valid(object, childrenStrategyNode, validateResult);
+        // 内部范型对象的规则（同名子节点），未配置则跳过元素校验
+        StrategyNode innerStrategyNode = strategyNode.childMap().get(strategyNode.getNodeKey());
+        if (innerStrategyNode == null) {
+            return;
+        }
+        if (param.getClass().isArray()) {
+            int length = Array.getLength(param);
+            for (int i = 0; i < length; i++) {
+                validHandler.valid(Array.get(param, i), innerStrategyNode, validateResult);
+            }
+        } else {
+            for (Object element : (Collection<?>) param) {
+                validHandler.valid(element, innerStrategyNode, validateResult);
+            }
         }
 
     }
@@ -74,39 +78,23 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
 
     @Override
     public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {
+        return initStrategyNode(strategyKey, type, type, accessibleObject);
+    }
 
-        // 获取list中的泛型类型  2019/11/5 多个泛型待优化
-        Class<?> clazz;
-        if (accessibleObject instanceof Field) {
-            Type genericType = ((Field) accessibleObject).getGenericType();
-            ParameterizedType pt = (ParameterizedType) genericType;
-            clazz = (Class<?>) pt.getActualTypeArguments()[0];
-        } else {
-            Type genericParameterType = ((Method) accessibleObject).getGenericParameterTypes()[0];
-            if (genericParameterType instanceof ParameterizedType) {
-                Type actualTypeArgument = ((ParameterizedType) genericParameterType).getActualTypeArguments()[0];
-                clazz = (Class<?>) actualTypeArgument;
-            } else {
-                clazz = (Class<?>) genericParameterType;
-            }
-        }
-
+    @Override
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, Type genericType, AccessibleObject accessibleObject) throws Exception {
 
         Alarm alarm = new Alarm();
         alarm.setAllowNull(Boolean.FALSE);
         alarm.setEnumStrategyList(null);
         alarm.setOpen(Boolean.TRUE);
-        alarm.setMinLength(0L);
-        alarm.setMaxLength(0L);
 
-
+        // 骨架不预设容量上下限（0 是真实上限，会拒绝一切非空集合），留空表示不限制
         Strategy strategy = new Strategy();
         strategy.setEnumStrategyList(null);
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setMinLength(0L);
-        strategy.setMaxLength(0L);
         strategy.setAllowNull(Boolean.FALSE);
         strategy.setAlarm(alarm);
 
@@ -116,12 +104,50 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
         strategyNode.setStrategy(strategy);
 
 
-        // 初始化集合中 值的校验规则
-        StrategyNode innerStrategyNode = validHandler.initStrategyNode(strategyKey, clazz, accessibleObject);
-        strategyNode.getStrategyNodeList().add(innerStrategyNode);
-
+        // 解析集合元素类型：数组取分量类型；List / Set 取声明处泛型；裸集合 / 通配符无法确定则不生成元素规则
+        Type elementType = resolveElementType(type, genericType);
+        Class<?> elementClass = rawClass(elementType);
+        if (elementClass != null) {
+            StrategyNode innerStrategyNode = validHandler.initStrategyNode(strategyKey, elementClass, elementType, accessibleObject);
+            if (innerStrategyNode != null) {
+                strategyNode.getStrategyNodeList().add(innerStrategyNode);
+            }
+        }
 
         return strategyNode;
+    }
+
+    private static Type resolveElementType(Class<?> type, Type genericType) {
+        if (type.isArray()) {
+            return type.getComponentType();
+        }
+        if (genericType instanceof ParameterizedType) {
+            Type arg = ((ParameterizedType) genericType).getActualTypeArguments()[0];
+            if (arg instanceof WildcardType) {
+                Type[] upper = ((WildcardType) arg).getUpperBounds();
+                return upper.length > 0 ? upper[0] : null;
+            }
+            return arg;
+        }
+        return null;
+    }
+
+    private static Class<?> rawClass(Type type) {
+        if (type instanceof Class) {
+            return (Class<?>) type;
+        }
+        if (type instanceof ParameterizedType) {
+            return rawClass(((ParameterizedType) type).getRawType());
+        }
+        if (type instanceof GenericArrayType) {
+            Class<?> component = rawClass(((GenericArrayType) type).getGenericComponentType());
+            return component == null ? null : java.lang.reflect.Array.newInstance(component, 0).getClass();
+        }
+        return null;
+    }
+
+    private static int sizeOf(Object param) {
+        return param.getClass().isArray() ? Array.getLength(param) : ((Collection<?>) param).size();
     }
 
     @Override
@@ -134,17 +160,17 @@ public class ArrayValidExecutor extends AbstractValidExecutor {
             return;
         }
 
-        Collection<?> listParam = (Collection<?>) param;
+        int size = sizeOf(param);
 
         // 校验集合大小
         if (alarm.getMinLength() != null) {
-            validateResult.isTrueAlarm(listParam.size() >= alarm.getMinLength(),
-                    String.format("%s集合最小容量告警", strategyNode.getNodeKey())
+            validateResult.isTrueAlarm(size >= alarm.getMinLength(),
+                    "%s集合最小容量告警", strategyNode.getNodeKey()
             );
         }
         if (alarm.getMaxLength() != null) {
-            validateResult.isTrueAlarm(listParam.size() <= alarm.getMaxLength(),
-                    String.format("%s集合最大容量告警", strategyNode.getNodeKey())
+            validateResult.isTrueAlarm(size <= alarm.getMaxLength(),
+                    "%s集合最大容量告警", strategyNode.getNodeKey()
             );
         }
 

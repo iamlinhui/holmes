@@ -1,7 +1,6 @@
 package cn.promptness.holmes.core.executor;
 
 import cn.promptness.holmes.core.pojo.*;
-import cn.promptness.holmes.core.utils.StrategyNodeUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
@@ -9,11 +8,12 @@ import javax.annotation.Resource;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class DomainValidExecutor extends AbstractValidExecutor {
@@ -21,6 +21,8 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
     @Resource
     private HolmesHandler validHandler;
+
+    private static final Map<Class<?>, Field[]> FIELD_CACHE = new ConcurrentHashMap<>();
 
 
     @Override
@@ -34,32 +36,16 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
         this.alarm(param, strategyNode, validateResult);
 
-        List<StrategyNode> strategyNodeList = strategyNode.getStrategyNodeList();
-        Map<String, StrategyNode> stringStrategyNodeMap = StrategyNodeUtil.toMap(strategyNodeList);
+        Map<String, StrategyNode> childMap = strategyNode.childMap();
 
-        Field[] declaredFields = getAllFields(param.getClass());
-
-        for (Field declaredField : declaredFields) {
-
-            //静态成员变量 可能存在Slf4j的logger 静态成员变量
-            boolean isStatic = Modifier.isStatic(declaredField.getModifiers());
-            if (isStatic) {
+        for (Field field : instanceFields(param.getClass())) {
+            // 子属性规则（未配置的属性跳过）
+            StrategyNode subStrategyNode = childMap.get(field.getName());
+            if (subStrategyNode == null) {
                 continue;
             }
-
-            // 属性值
-            boolean accessible = declaredField.isAccessible();
-            declaredField.setAccessible(Boolean.TRUE);
-            Object subParam = declaredField.get(param);
-            declaredField.setAccessible(accessible);
-
-            // 子属性规则
-            StrategyNode subStrategyNode = stringStrategyNodeMap.get(declaredField.getName());
-
-            // 校验
-            validHandler.valid(subParam, subStrategyNode, validateResult);
+            validHandler.valid(field.get(param), subStrategyNode, validateResult);
         }
-
 
     }
 
@@ -71,6 +57,11 @@ public class DomainValidExecutor extends AbstractValidExecutor {
 
     @Override
     public StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception {
+        return initStrategyNode(strategyKey, type, type, accessibleObject);
+    }
+
+    @Override
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, Type genericType, AccessibleObject accessibleObject) throws Exception {
 
         Alarm alarm = new Alarm();
         alarm.setAllowNull(Boolean.FALSE);
@@ -94,18 +85,12 @@ public class DomainValidExecutor extends AbstractValidExecutor {
         strategyNode.setStrategy(strategy);
 
 
-        // 检验构建子节点
-        Class<?> clazz = this.getClass().getClassLoader().loadClass(type.getName());
-
-        Field[] declaredFields = getAllFields(clazz);
-
-        for (Field declaredField : declaredFields) {
-            boolean isStatic = Modifier.isStatic(declaredField.getModifiers());
-            if (isStatic) {
-                continue;
+        // 递归构建子节点（含父类字段；不支持的类型返回 null 直接跳过）
+        for (Field declaredField : instanceFields(type)) {
+            StrategyNode fieldStrategyNode = validHandler.initStrategyNode(declaredField.getName(), declaredField.getType(), declaredField.getGenericType(), declaredField);
+            if (fieldStrategyNode != null) {
+                strategyNode.getStrategyNodeList().add(fieldStrategyNode);
             }
-            StrategyNode fieldStrategyNode = validHandler.initStrategyNode(declaredField.getName(), declaredField.getType(), declaredField);
-            strategyNode.getStrategyNodeList().add(fieldStrategyNode);
         }
 
         return strategyNode;
@@ -126,14 +111,23 @@ public class DomainValidExecutor extends AbstractValidExecutor {
     }
 
     /**
-     * 获取类及其所有父类的字段（不包含Object）
+     * 类及其父类的实例字段（不含Object），按类缓存并预先开放访问，校验期不再反射扫描
      */
-    private static Field[] getAllFields(Class<?> clazz) {
-        List<Field> fields = new ArrayList<>();
-        while (clazz != null && clazz != Object.class) {
-            fields.addAll(Arrays.asList(clazz.getDeclaredFields()));
-            clazz = clazz.getSuperclass();
-        }
-        return fields.toArray(new Field[0]);
+    private static Field[] instanceFields(Class<?> clazz) {
+        return FIELD_CACHE.computeIfAbsent(clazz, c -> {
+            List<Field> fields = new ArrayList<>();
+            while (c != null && c != Object.class) {
+                for (Field field : c.getDeclaredFields()) {
+                    // 静态成员变量 可能存在Slf4j的logger
+                    if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    fields.add(field);
+                }
+                c = c.getSuperclass();
+            }
+            return fields.toArray(new Field[0]);
+        });
     }
 }

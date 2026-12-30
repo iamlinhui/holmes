@@ -44,7 +44,6 @@ public class BooleanValidExecutor extends AbstractValidExecutor {
         strategy.setOpen(Boolean.TRUE);
         strategy.setValueType(getValueType());
         strategy.setDescription(StringUtils.EMPTY);
-        strategy.setDefaultValue(Boolean.FALSE);
         strategy.setAllowNull(Boolean.FALSE);
         strategy.setAlarm(alarm);
 
@@ -74,7 +73,7 @@ public class BooleanValidExecutor extends AbstractValidExecutor {
             // fix 存在 "False" 的 情况 后续优化
             validateResult.isTrueAlarm(
                     enumStrategyList.contains(param.toString().toLowerCase()),
-                    String.format("%s参数值[%s]告警", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]告警", strategyNode.getNodeKey(), param
             );
         }
 

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import java.lang.reflect.AccessibleObject;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -25,7 +26,7 @@ public class EnumValidExecutor extends AbstractValidExecutor {
         if (!CollectionUtils.isEmpty(enumStrategyList)) {
             validateResult.isTrueError(
                     enumStrategyList.contains(param.toString()),
-                    String.format("%s参数值[%s]枚举值不合法", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]枚举值不合法", strategyNode.getNodeKey(), param
             );
         }
 
@@ -55,6 +56,16 @@ public class EnumValidExecutor extends AbstractValidExecutor {
         strategy.setAllowNull(Boolean.FALSE);
         strategy.setSpElExpressionList(null);
 
+        // 直接取枚举常量作为合法值集合
+        Object[] constants = type.getEnumConstants();
+        if (constants != null) {
+            Set<String> names = new LinkedHashSet<>();
+            for (Object constant : constants) {
+                names.add(((Enum<?>) constant).name());
+            }
+            strategy.setEnumStrategyList(names);
+        }
+
         strategy.setAlarm(alarm);
 
         StrategyNode strategyNode = new StrategyNode();
@@ -80,7 +91,7 @@ public class EnumValidExecutor extends AbstractValidExecutor {
         if (!CollectionUtils.isEmpty(enumStrategyList)) {
             validateResult.isTrueAlarm(
                     enumStrategyList.contains(param.toString()),
-                    String.format("%s参数值[%s]枚举值告警", strategyNode.getNodeKey(), param)
+                    "%s参数值[%s]枚举值告警", strategyNode.getNodeKey(), param
             );
         }
     }

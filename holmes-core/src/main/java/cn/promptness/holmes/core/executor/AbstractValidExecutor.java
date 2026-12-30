@@ -60,6 +60,18 @@ public abstract class AbstractValidExecutor {
      */
     public abstract StrategyNode initStrategyNode(String strategyKey, Class<?> type, AccessibleObject accessibleObject) throws Exception;
 
+    /**
+     * 初始化规则（携带泛型信息，集合 / 嵌套对象生成时需要）
+     *
+     * @param strategyKey      节点 key
+     * @param type             节点类型（集合为 List / Set / 数组本身）
+     * @param genericType      声明处的泛型类型，如 List&lt;Item&gt;、字段 / 形参 / 返回值的完整类型
+     * @param accessibleObject 声明处对象（Field / Method）
+     */
+    public StrategyNode initStrategyNode(String strategyKey, Class<?> type, java.lang.reflect.Type genericType, AccessibleObject accessibleObject) throws Exception {
+        return initStrategyNode(strategyKey, type, accessibleObject);
+    }
+
 
     /**
      * 前置校验是否能为空 当前节点开关是否打开
@@ -87,7 +99,7 @@ public abstract class AbstractValidExecutor {
             return true;
         }
 
-        validateResult.notNullError(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
+        validateResult.notNullError(param, "%s参数值为空！", strategyNode.getNodeKey());
 
         return param == null;
     }
@@ -108,7 +120,7 @@ public abstract class AbstractValidExecutor {
 
         Alarm alarm = strategyNode.getStrategy().getAlarm();
         if (alarm != null && Objects.equals(Boolean.TRUE, alarm.getOpen()) && Objects.equals(alarm.getAllowNull(), Boolean.FALSE)) {
-            validateResult.notNullAlarm(param, String.format("%s参数值为空！", strategyNode.getNodeKey()));
+            validateResult.notNullAlarm(param, "%s参数值为空！", strategyNode.getNodeKey());
         }
 
         return isReturn;
@@ -129,15 +141,19 @@ public abstract class AbstractValidExecutor {
 
         Strategy strategy = strategyNode.getStrategy();
 
+        Set<String> spElExpressionList = strategy.getSpElExpressionList();
+        if (spElExpressionList == null || spElExpressionList.isEmpty()) {
+            return;
+        }
+
         // SpEl 校验的结果收集器 为了解决 校验报告 堆放的问题
         ValidateResult newValidateResult = new ValidateResult();
 
         // 校验SpEl 表达式
-        Set<String> spElExpressionList = strategy.getSpElExpressionList();
         for (String spElExpression : spElExpressionList) {
             // eg : 校验期数的 #param?.size() eq #param.?[loanTerm eq #param?.size()].size()
             Boolean result = SpElUtil.parse(spElExpression, ImmutableMap.of("param", param, "validateResult", newValidateResult), Boolean.class);
-            validateResult.isTrueError(result, String.format("[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(), spElExpression));
+            validateResult.isTrueError(result, "[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(), spElExpression);
         }
 
         // 将收集的结果放到最终结果收集器中
@@ -159,9 +175,15 @@ public abstract class AbstractValidExecutor {
     public void spElExpressionAlarm(Object param, StrategyNode strategyNode, ValidateResult validateResult) {
 
         Alarm alarm = strategyNode.getStrategy().getAlarm();
+        if (alarm == null) {
+            return;
+        }
 
         // 校验SpEl 表达式
         Set<String> spElExpressionList = alarm.getSpElExpressionList();
+        if (spElExpressionList == null || spElExpressionList.isEmpty()) {
+            return;
+        }
 
         // SpEl 校验的结果收集器 为了解决 校验报告 堆放的问题
         ValidateResult newValidateResult = new ValidateResult();
@@ -169,7 +191,7 @@ public abstract class AbstractValidExecutor {
         for (String spElExpression : spElExpressionList) {
             // eg : 校验期数的 #param?.size() eq #param.?[loanTerm eq #param?.size()].size()
             Boolean result = SpElUtil.parse(spElExpression, ImmutableMap.of("param", param, "validateResult", newValidateResult), Boolean.class);
-            validateResult.isTrueAlarm(result, String.format("[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(), spElExpression));
+            validateResult.isTrueAlarm(result, "[%s]SpEl[%s]校验不通过!!!", strategyNode.getNodeKey(), spElExpression);
         }
 
         // 将收集的结果放到最终结果收集器中
